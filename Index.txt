@@ -1,0 +1,2361 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>A.A. Player Pro — 2" Right Settings + Scroll Gesture</title>
+  <style>
+    :root {
+      --bg: #07090e;
+      --surface: rgba(12, 16, 26, 0.94);
+      --accent: #00a8ff;
+      --accent-2: #7c3aed;
+      --accent-glow: rgba(0, 168, 255, 0.35);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --hud-bg: rgba(8, 11, 17, 0.84);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .app-shell {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      transition: padding 0.25s ease;
+    }
+
+    /* Landscape में कैमरा नॉच / किनारों से वीडियो न कटे */
+    @media (orientation: landscape) {
+      .app-shell:not(.layout-theater) {
+        padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      }
+    }
+
+    .app-shell.is-fullscreen,
+    .app-shell:fullscreen,
+    .app-shell:-webkit-full-screen {
+      position: fixed;
+      inset: 0;
+      width: 100% !important;
+      height: 100% !important;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left) !important;
+      z-index: 9999;
+      background: #000;
+    }
+
+    .app-shell.layout-theater:not(.is-fullscreen) {
+      padding: 18px 26px;
+      background: radial-gradient(circle at center, rgba(0, 168, 255, 0.16), rgba(124, 58, 237, 0.1) 45%, #05070b 85%);
+    }
+
+    @media (orientation: landscape) and (max-height: 560px) {
+      .app-shell.layout-theater:not(.is-fullscreen) {
+        padding: 6px max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+      }
+    }
+
+    .app-shell.layout-theater:not(.is-fullscreen) .player-wrapper {
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 0 70px rgba(0, 168, 255, 0.22), 0 25px 60px rgba(0, 0, 0, 0.85);
+    }
+
+    .player-wrapper {
+      position: relative;
+      flex: 1;
+      min-width: 0;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      z-index: 1;
+    }
+
+    #gl-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      z-index: 2;
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+
+    #lines-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+      display: none;
+      --lineColor: #808080;
+      --thick: 3px;
+      --gap: 58px;
+      --angle: 90deg;
+      background: repeating-linear-gradient(
+        var(--angle),
+        var(--lineColor) 0px,
+        var(--lineColor) var(--thick),
+        transparent var(--thick),
+        transparent var(--gap)
+      );
+      opacity: 0.9;
+    }
+
+    #brightness-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    #subtitle-overlay {
+      position: absolute;
+      bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 18;
+      max-width: 86%;
+      text-align: center;
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #fff;
+      text-shadow: 0 2px 6px #000, 0 0 12px rgba(0, 0, 0, 0.9);
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.48);
+      pointer-events: none;
+      display: none;
+      white-space: pre-wrap;
+    }
+
+    #gesture-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      touch-action: none;
+    }
+
+    /* Always-Visible Top-Right Settings Button */
+    .floating-settings-btn {
+      position: absolute;
+      top: max(12px, env(safe-area-inset-top));
+      right: max(12px, env(safe-area-inset-right));
+      z-index: 36;
+      background: rgba(12, 18, 30, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      padding: 8px 13px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+      opacity: 0.88;
+      transition: opacity 0.2s ease, background 0.2s ease, transform 0.15s ease;
+    }
+    .floating-settings-btn:hover,
+    .floating-settings-btn:active {
+      opacity: 1;
+      background: rgba(0, 168, 255, 0.45);
+      border-color: var(--accent);
+    }
+    .floating-settings-btn.hidden-by-lock,
+    .floating-settings-btn.hidden-by-panel {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .right-edge-cue {
+      position: absolute;
+      top: 74px;
+      right: 0;
+      z-index: 19;
+      background: rgba(15, 23, 42, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-right: none;
+      border-radius: 12px 0 0 12px;
+      padding: 10px 5px;
+      color: #94a3b8;
+      font-size: 0.68rem;
+      font-weight: 700;
+      writing-mode: vertical-rl;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      opacity: 0.65;
+    }
+
+    /* Empty State */
+    .empty-state {
+      position: absolute;
+      inset: 0;
+      z-index: 15;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #141d2e 0%, #07090e 100%);
+      text-align: center;
+      padding: 24px;
+      gap: 16px;
+    }
+    .empty-state.hidden { display: none; }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 2rem;
+      font-weight: 800;
+    }
+
+    .brand-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #00a8ff, #7c3aed);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 8px 26px var(--accent-glow);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00a8ff, #2563eb);
+      color: #fff;
+      border: none;
+      padding: 12px 26px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 22px var(--accent-glow);
+    }
+
+    /* Floating AI Voice Panel */
+    .voice-panel {
+      position: absolute;
+      top: max(56px, calc(env(safe-area-inset-top) + 46px));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 48;
+      width: min(460px, calc(100vw - 24px));
+      background: rgba(11, 16, 28, 0.95);
+      backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 168, 255, 0.55);
+      border-radius: 16px;
+      padding: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), 0 0 25px rgba(0, 168, 255, 0.22);
+      display: none;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .voice-panel.open { display: flex; }
+
+    .voice-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .voice-status {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #7dd3fc;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .voice-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .voice-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+      color: #fff;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      outline: none;
+      user-select: text;
+    }
+
+    .voice-quick-chips {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    /* Main HUD */
+    .hud {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.25s ease;
+      background: linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.8) 0%,
+        rgba(0, 0, 0, 0) 24%,
+        rgba(0, 0, 0, 0) 72%,
+        rgba(0, 0, 0, 0.88) 100%
+      );
+    }
+    .hud.hidden { opacity: 0; }
+    .hud-top, .hud-bottom, .hud-center { pointer-events: auto; }
+    .hud.hidden .hud-top, .hud.hidden .hud-bottom, .hud.hidden .hud-center { pointer-events: none; }
+
+    .hud-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top)) calc(max(12px, env(safe-area-inset-right)) + 108px) 10px max(14px, env(safe-area-inset-left));
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .mini-logo {
+      background: linear-gradient(135deg, #00a8ff, #7c3aed);
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.7rem;
+      padding: 4px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+
+    .quality-badge {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 168, 255, 0.55);
+      background: rgba(0, 168, 255, 0.16);
+      color: #7dd3fc;
+      white-space: nowrap;
+    }
+
+    .badge-3d {
+      border-color: rgba(244, 63, 94, 0.65);
+      background: rgba(244, 63, 94, 0.2);
+      color: #fda4af;
+      display: none;
+    }
+    .badge-3d.active { display: inline-block; }
+
+    .video-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hud-center {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    .icon-btn:hover { background: rgba(255, 255, 255, 0.15); }
+    .icon-btn:active { transform: scale(0.92); }
+
+    .play-btn-lg {
+      width: 62px;
+      height: 62px;
+      background: rgba(0, 0, 0, 0.55);
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(6px);
+    }
+    .play-btn-lg:hover { background: var(--accent); border-color: var(--accent); }
+
+    .hud-bottom {
+      padding: 8px max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .seek-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .time-label {
+      font-size: 0.78rem;
+      font-variant-numeric: tabular-nums;
+      color: #e2e8f0;
+      min-width: 44px;
+    }
+
+    .seek-bar {
+      flex: 1;
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.25);
+      outline: none;
+      cursor: pointer;
+    }
+    .seek-bar::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 10px var(--accent-glow);
+      cursor: pointer;
+    }
+
+    .bottom-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      padding: 5px 9px;
+      border-radius: 8px;
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .pill-btn:hover, .pill-btn.active {
+      background: rgba(0, 168, 255, 0.28);
+      border-color: var(--accent);
+    }
+
+    .pill-btn.voice-listening {
+      background: rgba(239, 68, 68, 0.38);
+      border-color: #ef4444;
+      animation: pulseMic 1.2s infinite;
+    }
+
+    @keyframes pulseMic {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+    }
+
+    #unlock-btn {
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 40;
+      background: var(--hud-bg);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      display: none;
+      place-items: center;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+    }
+    #unlock-btn.visible { display: grid; }
+
+    .gesture-hud {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 25;
+      background: var(--hud-bg);
+      backdrop-filter: blur(10px);
+      padding: 12px 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      min-width: 155px;
+      text-align: center;
+    }
+    .gesture-hud.show { opacity: 1; }
+
+    .meter-track {
+      width: 125px;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .meter-fill { height: 100%; background: var(--accent); width: 50%; }
+
+    /* =========================================================
+       TOP-RIGHT COMPACT SETTINGS WINDOW (~2 inch strip on landscape phone!)
+       ========================================================= */
+    .settings-window {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      right: max(10px, env(safe-area-inset-right));
+      width: min(330px, 38vw, calc(100vw - 20px));
+      max-height: calc(100dvh - 20px);
+      background: rgba(12, 16, 26, 0.90);
+      backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 16px;
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.85), 0 0 28px rgba(0, 168, 255, 0.16);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform-origin: top right;
+      opacity: 0;
+      transform: translateX(36px) scale(0.93);
+      pointer-events: none;
+      transition: opacity 0.24s ease, transform 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Portrait phone */
+    @media (orientation: portrait) and (max-width: 600px) {
+      .settings-window {
+        width: min(310px, 84vw);
+        max-height: 68dvh;
+      }
+    }
+
+    /* Horizontal / Landscape phone: strictly ~2 inches (205px) on right edge so video stays mostly uncovered */
+    @media (orientation: landscape) and (max-height: 560px) {
+      .settings-window {
+        top: max(6px, env(safe-area-inset-top));
+        right: max(6px, env(safe-area-inset-right));
+        width: clamp(188px, 27vw, 220px);
+        max-height: calc(100dvh - 12px);
+        border-radius: 14px;
+      }
+      .settings-header { padding: 7px 9px; }
+      .settings-header strong { font-size: 0.78rem !important; }
+      .tab-row { padding: 5px 6px; gap: 3px; }
+      .tab-btn { font-size: 0.64rem; padding: 5px 2px; }
+      .settings-body { padding: 9px; gap: 10px; }
+      .chip-grid { grid-template-columns: repeat(2, 1fr); gap: 4px; }
+      .chip-grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+      .control-label { font-size: 0.7rem; }
+      .chip { padding: 5px 3px; font-size: 0.66rem; }
+      .cbtn { min-width: 44px; padding: 6px 3px; font-size: 0.68rem; }
+    }
+
+    .settings-window.open {
+      opacity: 1;
+      transform: translateX(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .app-shell.layout-split .settings-window.open {
+      position: relative;
+      top: 0;
+      right: 0;
+      height: 100%;
+      max-height: 100dvh;
+      border-radius: 0;
+      border-top: none;
+      border-right: none;
+      border-bottom: none;
+      flex-shrink: 0;
+    }
+
+    .settings-header {
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.03);
+      touch-action: pan-y;
+      flex-shrink: 0;
+    }
+
+    .tab-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 7px 9px;
+      gap: 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .tab-btn {
+      padding: 6px 2px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid transparent;
+      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+      touch-action: pan-y;
+    }
+    .tab-btn.active {
+      background: rgba(0, 168, 255, 0.24);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .settings-body {
+      flex: 1;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      cursor: grab;
+    }
+    .settings-body:active { cursor: grabbing; }
+
+    .settings-body::-webkit-scrollbar { width: 4px; }
+    .settings-body::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.04); }
+    .settings-body::-webkit-scrollbar-thumb { background: rgba(0, 168, 255, 0.55); border-radius: 999px; }
+
+    .settings-scroll-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.03);
+      flex-shrink: 0;
+      gap: 6px;
+    }
+    .scroll-nudge-btn {
+      flex: 1;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      font-size: 0.68rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scroll-nudge-btn:active { background: rgba(0, 168, 255, 0.35); }
+
+    .tab-panel { display: none; flex-direction: column; gap: 12px; touch-action: pan-y; }
+    .tab-panel.active { display: flex; }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      touch-action: pan-y;
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.76rem;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    .control-label span:last-child { color: var(--accent); }
+
+    .studio-slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    .chip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      touch-action: pan-y;
+    }
+    .chip-grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+    .chip-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+
+    .chip {
+      padding: 6px 4px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    .chip.active {
+      background: rgba(0, 168, 255, 0.28);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .line-colors {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+      touch-action: pan-y;
+    }
+    .cbtn {
+      flex: 1;
+      min-width: 48px;
+      padding: 7px 4px;
+      border: 2px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.72rem;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      touch-action: pan-y;
+    }
+    .cbtn.active {
+      border-color: #fff;
+      transform: scale(1.04);
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+    }
+
+    .playlist-list {
+      max-height: 140px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .playlist-item {
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      font-size: 0.76rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .playlist-item.active {
+      background: rgba(0, 168, 255, 0.22);
+      border: 1px solid var(--accent);
+    }
+    .playlist-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell" id="app-shell">
+    <div class="player-wrapper" id="player-wrapper">
+      <video id="video" playsinline webkit-playsinline></video>
+      <canvas id="gl-canvas"></canvas>
+      <div id="lines-overlay"></div>
+      <div id="brightness-overlay"></div>
+      <div id="subtitle-overlay"></div>
+      <div id="gesture-layer"></div>
+
+      <!-- ALWAYS-VISIBLE SETTINGS BUTTON ON TOP-RIGHT -->
+      <button class="floating-settings-btn" id="btn-open-settings" title="Settings खोलें">
+        ⚙️ Settings
+      </button>
+
+      <div class="right-edge-cue" id="right-edge-cue" title="दाहिने 2 इंच किनारे से स्वाइप करें">
+        2" EDGE
+      </div>
+
+      <!-- FLOATING AI VOICE COMMAND PANEL -->
+      <div class="voice-panel" id="voice-panel">
+        <div class="voice-top-row">
+          <button class="pill-btn" id="btn-voice-mic">🎙️ बोलें (Mic)</button>
+          <span class="voice-status" id="voice-status">AI Ready — बोलें या नीचे लिखें</span>
+          <button class="pill-btn" id="btn-voice-lang" title="Switch English / Hindi">🌐 en-IN</button>
+          <button class="pill-btn" id="btn-voice-speak" title="Toggle AI Voice Reply">🔊</button>
+          <button class="icon-btn" id="btn-voice-close" style="width:28px;height:28px;">✕</button>
+        </div>
+        <div class="voice-input-row">
+          <input type="text" class="voice-input" id="voice-cmd-input" placeholder='बोलें या लिखें: "4k vivid", "लाल लाइन", "फुल स्क्रीन"...' />
+          <button class="pill-btn active" id="btn-voice-run">Run</button>
+        </div>
+        <div class="voice-quick-chips">
+          <button class="pill-btn" data-cmd="play">▶️ Play</button>
+          <button class="pill-btn" data-cmd="pause">⏸️ Pause</button>
+          <button class="pill-btn" data-cmd="4k">4K</button>
+          <button class="pill-btn" data-cmd="vivid">Vivid</button>
+          <button class="pill-btn" data-cmd="3d on">3D On</button>
+          <button class="pill-btn" data-cmd="lines on">Lines On</button>
+          <button class="pill-btn" data-cmd="full screen">Fullscreen</button>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state">
+        <div class="brand-logo">
+          <div class="brand-badge">
+            <svg width="26" height="26" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          </div>
+          <span>A.A. Player</span>
+        </div>
+        <p style="color: var(--muted); max-width: 450px; font-size: 0.92rem;">
+          Drishya Lines (On Demand) + 4K / 8K / Vivid + 3D Anaglyph + AI Voice.<br/>
+          लैंडस्केप पर वीडियो बिना कटे स्क्रीन के अनुसार अपने आप फ़िट होगी।
+        </p>
+        <button class="btn-primary" id="open-files-hero">📁 Video चुनें (Open Video)</button>
+        <span style="font-size: 0.8rem; color: #64748b;">Drag & drop video or .srt / .vtt subtitles anywhere</span>
+      </div>
+
+      <!-- Gesture Feedback HUD -->
+      <div class="gesture-hud" id="gesture-hud">
+        <div id="gesture-label" style="font-size: 0.9rem; font-weight: 700;">Volume 80%</div>
+        <div class="meter-track" id="gesture-meter-track">
+          <div class="meter-fill" id="gesture-meter-fill"></div>
+        </div>
+      </div>
+
+      <button id="unlock-btn" title="Unlock Screen">
+        <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </button>
+
+      <!-- Main Video HUD -->
+      <div class="hud" id="hud">
+        <div class="hud-top">
+          <div class="title-group">
+            <span class="mini-logo">A.A. PLAYER</span>
+            <span class="quality-badge" id="quality-badge">AUTO</span>
+            <span class="quality-badge badge-3d" id="badge-3d">3D</span>
+            <span class="video-title" id="video-title">No Video Loaded</span>
+          </div>
+          <div class="top-actions">
+            <button class="pill-btn" id="btn-quick-lines" title="Lines ON/OFF">👁️ Lines</button>
+            <button class="pill-btn" id="btn-mic-quick" title="AI Voice Command (V)">🎙️ AI</button>
+            <button class="icon-btn" id="btn-open-file" title="Open Video" style="width:32px;height:32px;">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <button class="icon-btn" id="btn-prev" title="Previous / -10s">
+            <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+          <button class="icon-btn play-btn-lg" id="btn-play-pause" title="Play / Pause">
+            <svg id="icon-play" width="32" height="32" fill="white" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="icon-pause" width="32" height="32" fill="white" viewBox="0 0 24 24" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button class="icon-btn" id="btn-next" title="Next / +10s">
+            <svg width="28" height="28" fill="currentColor" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+        </div>
+
+        <div class="hud-bottom">
+          <div class="seek-row">
+            <span class="time-label" id="current-time">00:00</span>
+            <input type="range" class="seek-bar" id="seek-bar" min="0" max="100" value="0" step="0.1" />
+            <span class="time-label" id="duration-time" style="text-align:right">00:00</span>
+          </div>
+
+          <div class="bottom-controls">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="icon-btn" id="btn-lock" title="Lock Screen" style="width:32px;height:32px;">
+                <svg width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 9.9-1"></path>
+                </svg>
+              </button>
+              <button class="pill-btn" id="btn-quick-aspect" title="Fit / Fill Screen">Fit</button>
+            </div>
+            <button class="pill-btn" id="btn-fullscreen" title="Full Screen (F)">
+              ⛶ Full Screen
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TOP-RIGHT COMPACT SETTINGS WINDOW (~2 inch right strip in landscape) -->
+    <div class="settings-window" id="settings-window">
+      <div class="settings-header" id="settings-header">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="mini-logo">A.A.</span>
+          <strong style="font-size:0.86rem;">Settings</strong>
+        </div>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button class="pill-btn" id="btn-reset-studio" style="padding:3px 7px; font-size:0.68rem;">Reset</button>
+          <button class="icon-btn" id="btn-close-settings" style="width:26px;height:26px;">✕</button>
+        </div>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" data-tab="tab-quality">Quality</button>
+        <button class="tab-btn" data-tab="tab-3d">3D</button>
+        <button class="tab-btn" data-tab="tab-lines">Lines</button>
+        <button class="tab-btn" data-tab="tab-color">Colors</button>
+        <button class="tab-btn" data-tab="tab-player">Player</button>
+      </div>
+
+      <div class="settings-body" id="settings-body">
+        <div class="tab-panel active" id="tab-quality">
+          <div class="control-group">
+            <div class="control-label"><span>Render Mode</span><span id="val-quality">Auto</span></div>
+            <div class="chip-grid" id="quality-chips">
+              <div class="chip active" data-q="auto">Auto</div>
+              <div class="chip" data-q="hd">1080p HD</div>
+              <div class="chip" data-q="uhd">Ultra HD</div>
+              <div class="chip" data-q="4k">4K UHD</div>
+              <div class="chip" data-q="8k">8K Master</div>
+              <div class="chip" data-q="vivid">Vivid Pro</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Sharpness</span><span id="val-sharp">0%</span></div>
+            <input type="range" class="studio-slider" id="sl-sharp" min="0" max="200" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Contrast</span><span id="val-contrast">100%</span></div>
+            <input type="range" class="studio-slider" id="sl-contrast" min="50" max="180" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Saturation</span><span id="val-sat">100%</span></div>
+            <input type="range" class="studio-slider" id="sl-sat" min="0" max="220" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Vivid Boost</span><span id="val-vivid">0%</span></div>
+            <input type="range" class="studio-slider" id="sl-vivid" min="0" max="100" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Picture Bright</span><span id="val-pbright">0</span></div>
+            <input type="range" class="studio-slider" id="sl-pbright" min="-40" max="40" value="0" />
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-3d">
+          <div class="control-group">
+            <div class="control-label"><span>Anaglyph Mode</span><span id="val-3dmode">Off</span></div>
+            <div class="chip-grid cols-2" id="anaglyph-chips">
+              <div class="chip active" data-m="0">Off (2D)</div>
+              <div class="chip" data-m="2">Red-Cyan Subtle</div>
+              <div class="chip" data-m="1">Red-Cyan Classic</div>
+              <div class="chip" data-m="3">Amber-Blue</div>
+              <div class="chip" data-m="4">Green-Magenta</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Source Format</span><span id="val-sbs">2D → 3D</span></div>
+            <div class="chip-grid cols-2" id="sbs-chips">
+              <div class="chip active" data-sbs="0">2D → 3D</div>
+              <div class="chip" data-sbs="1">Half-SBS</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Parallax Depth</span><span id="val-depth">35%</span></div>
+            <input type="range" class="studio-slider" id="sl-depth" min="-100" max="100" value="35" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Subtlety Comfort</span><span id="val-subtle">70%</span></div>
+            <input type="range" class="studio-slider" id="sl-subtle" min="15" max="100" value="70" />
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-lines">
+          <div class="control-group">
+            <div class="control-label"><span>👁️ Drishya Lines</span><span id="val-lines-on">OFF</span></div>
+            <div class="chip-grid cols-2">
+              <button class="chip" id="btn-lines-toggle">👁️ ON / OFF</button>
+              <button class="chip" id="btn-lines-reset">🔄 Reset</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>🎨 लाइन का रंग</span><span id="val-line-color">Grey</span></div>
+            <div class="line-colors" id="line-color-btns">
+              <button class="cbtn active" data-name="Grey" data-c="#808080" style="background:#808080">Grey</button>
+              <button class="cbtn" data-name="लाल" data-c="#ff0000" style="background:#ff0000">लाल</button>
+              <button class="cbtn" data-name="हरा" data-c="#00c853" style="background:#00c853">हरा</button>
+              <button class="cbtn" data-name="नीला" data-c="#2196F3" style="background:#2196F3">नीला</button>
+              <button class="cbtn" data-name="पीला" data-c="#ffeb3b" style="background:#ffeb3b;color:#000;text-shadow:none">पीला</button>
+              <button class="cbtn" data-name="Black" data-c="#000000" style="background:#000000">Black</button>
+              <button class="cbtn" data-name="White" data-c="#ffffff" style="background:#ffffff;color:#000;text-shadow:none">White</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>📏 मोटी - पतली</span><span id="thickVal">3px</span></div>
+            <input type="range" class="studio-slider" id="sl-line-thick" min="1" max="15" value="3" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>↔️ दूर - पास (Gap)</span><span id="gapVal">58px</span></div>
+            <input type="range" class="studio-slider" id="sl-line-gap" min="15" max="120" value="58" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>✨ हल्की - गहरी</span><span id="opVal">90%</span></div>
+            <input type="range" class="studio-slider" id="sl-line-op" min="20" max="100" value="90" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>📐 Angle</span><span id="val-line-angle">Vertical 90°</span></div>
+            <div class="chip-grid cols-2" id="line-angle-chips">
+              <div class="chip active" data-ang="90">Vertical 90°</div>
+              <div class="chip" data-ang="0">Horizontal 0°</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-color">
+          <div class="control-group">
+            <div class="control-label"><span>Screen Layout</span><span id="val-layout">Cinema</span></div>
+            <div class="chip-grid cols-2" id="layout-chips">
+              <div class="chip active" data-l="cinema">Cinema</div>
+              <div class="chip" data-l="theater">Theater</div>
+              <div class="chip" data-l="split">Split Dock</div>
+              <div class="chip" data-l="fullscreen">Full Screen</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Aspect Ratio</span><span id="val-aspect">Fit</span></div>
+            <div class="chip-grid cols-4" id="aspect-chips">
+              <div class="chip active" data-a="0">Fit</div>
+              <div class="chip" data-a="1">Fill</div>
+              <div class="chip" data-a="2">Stretch</div>
+              <div class="chip" data-a="3">Zoom</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Color Temp</span><span id="val-temp">0</span></div>
+            <input type="range" class="studio-slider" id="sl-temp" min="-100" max="100" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Tint</span><span id="val-tint">0</span></div>
+            <input type="range" class="studio-slider" id="sl-tint" min="-100" max="100" value="0" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>R / G / B Gain</span><span id="val-rgb">100/100/100</span></div>
+            <input type="range" class="studio-slider" id="sl-r" min="50" max="150" value="100" />
+            <input type="range" class="studio-slider" id="sl-g" min="50" max="150" value="100" />
+            <input type="range" class="studio-slider" id="sl-b" min="50" max="150" value="100" />
+          </div>
+        </div>
+
+        <div class="tab-panel" id="tab-player">
+          <div class="control-group">
+            <div class="control-label"><span>AI Voice</span><span id="val-voice-state">Ready</span></div>
+            <button class="chip active" id="btn-open-voice-panel">🎙️ AI Voice Bar खोलें</button>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Speed</span><span id="val-speed">1.0x</span></div>
+            <div class="chip-grid" id="speed-chips">
+              <div class="chip" data-sp="0.5">0.5x</div>
+              <div class="chip" data-sp="0.75">0.75x</div>
+              <div class="chip active" data-sp="1">1.0x</div>
+              <div class="chip" data-sp="1.25">1.25x</div>
+              <div class="chip" data-sp="1.5">1.5x</div>
+              <div class="chip" data-sp="2">2.0x</div>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Volume</span><span id="val-vol">100%</span></div>
+            <input type="range" class="studio-slider" id="sl-vol" min="0" max="100" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Screen Bright</span><span id="val-sbright">100%</span></div>
+            <input type="range" class="studio-slider" id="sl-sbright" min="20" max="100" value="100" />
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Subtitles & Tools</span><span id="val-subsize">18px</span></div>
+            <input type="range" class="studio-slider" id="sl-subsize" min="14" max="34" value="18" />
+            <div class="chip-grid cols-2" style="margin-top:4px;">
+              <button class="chip" id="btn-add-sub">Load .SRT/.VTT</button>
+              <button class="chip" id="btn-mute-set">Mute/Unmute</button>
+              <button class="chip" id="btn-pip">PiP Mode</button>
+              <button class="chip" id="btn-screenshot">Screenshot</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <div class="control-label"><span>Playlist</span><button class="pill-btn" id="btn-add-more" style="padding:2px 7px;">+ Add</button></div>
+            <div class="playlist-list" id="playlist-items"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical Scroll Nudge Footer -->
+      <div class="settings-scroll-bar">
+        <button class="scroll-nudge-btn" id="btn-scroll-up">▲ ऊपर</button>
+        <button class="scroll-nudge-btn" id="btn-scroll-down">▼ नीचे</button>
+      </div>
+    </div>
+
+    <input type="file" id="video-input" accept="video/*,.mkv" multiple hidden />
+    <input type="file" id="sub-input" accept=".srt,.vtt" hidden />
+  </div>
+
+  <script>
+    const appShell = document.getElementById('app-shell');
+    const wrapper = document.getElementById('player-wrapper');
+    const video = document.getElementById('video');
+    const canvas = document.getElementById('gl-canvas');
+    const linesOverlay = document.getElementById('lines-overlay');
+    const hud = document.getElementById('hud');
+    const emptyState = document.getElementById('empty-state');
+    const gestureLayer = document.getElementById('gesture-layer');
+    const brightnessOverlay = document.getElementById('brightness-overlay');
+    const subtitleOverlay = document.getElementById('subtitle-overlay');
+    const gestureHud = document.getElementById('gesture-hud');
+    const gestureLabel = document.getElementById('gesture-label');
+    const gestureMeterTrack = document.getElementById('gesture-meter-track');
+    const gestureMeterFill = document.getElementById('gesture-meter-fill');
+    const unlockBtn = document.getElementById('unlock-btn');
+    const settingsWindow = document.getElementById('settings-window');
+    const settingsBody = document.getElementById('settings-body');
+    const floatingSettingsBtn = document.getElementById('btn-open-settings');
+    const rightEdgeCue = document.getElementById('right-edge-cue');
+
+    const voicePanel = document.getElementById('voice-panel');
+    const voiceStatus = document.getElementById('voice-status');
+    const voiceCmdInput = document.getElementById('voice-cmd-input');
+    const btnVoiceMic = document.getElementById('btn-voice-mic');
+    const btnVoiceLang = document.getElementById('btn-voice-lang');
+
+    const seekBar = document.getElementById('seek-bar');
+    const currentTimeEl = document.getElementById('current-time');
+    const durationTimeEl = document.getElementById('duration-time');
+    const videoTitleEl = document.getElementById('video-title');
+    const qualityBadge = document.getElementById('quality-badge');
+    const badge3d = document.getElementById('badge-3d');
+    const playlistItemsEl = document.getElementById('playlist-items');
+
+    const videoInput = document.getElementById('video-input');
+    const subInput = document.getElementById('sub-input');
+
+    const TWO_INCHES_PX = 192;
+
+    let playlist = [];
+    let currentIndex = -1;
+    let currentUrl = null;
+    let currentSubUrl = null;
+    let isLocked = false;
+    let screenBrightness = 1.0;
+    let hudTimeout = null;
+    let gestureHudTimeout = null;
+    let showLines = false;
+    let currentAspectIdx = 0;
+    let isFullscreenActive = false;
+
+    const aspects = [
+      { label: 'Fit', fit: 'contain', transform: 'scale(1)' },
+      { label: 'Fill', fit: 'cover', transform: 'scale(1)' },
+      { label: 'Stretch', fit: 'fill', transform: 'scale(1)' },
+      { label: 'Zoom', fit: 'contain', transform: 'scale(1.22)' }
+    ];
+
+    const params = {
+      quality: 'auto',
+      renderScale: 1.0,
+      sharpness: 0.0,
+      contrast: 1.0,
+      saturation: 1.0,
+      vivid: 0.0,
+      pbright: 0.0,
+      anaglyphMode: 0,
+      isSBS: 0,
+      depth: 0.35,
+      subtlety: 0.70,
+      temp: 0.0,
+      tint: 0.0,
+      rGain: 1.0,
+      gGain: 1.0,
+      bGain: 1.0,
+      layout: 'cinema'
+    };
+
+    // =========================================================
+    // 1. REAL-TIME WEBGL VIDEO ENGINE
+    // =========================================================
+    const gl = canvas.getContext('webgl', { preserveDrawingBuffer: true, antialias: true });
+    let glProgram = null, glTexture = null, uniforms = {};
+
+    const vsSource = `
+      attribute vec2 a_pos;
+      varying vec2 v_uv;
+      void main() {
+        gl_Position = vec4(a_pos, 0.0, 1.0);
+        v_uv = vec2(a_pos.x * 0.5 + 0.5, 0.5 - a_pos.y * 0.5);
+      }
+    `;
+
+    const fsSource = `
+      precision mediump float;
+      varying vec2 v_uv;
+      uniform sampler2D u_tex;
+      uniform vec2 u_texel;
+      uniform float u_sharpness;
+      uniform float u_contrast;
+      uniform float u_saturation;
+      uniform float u_vivid;
+      uniform float u_pbright;
+      uniform float u_temp;
+      uniform float u_tint;
+      uniform vec3 u_rgb;
+      uniform int u_anaglyphMode;
+      uniform int u_isSBS;
+      uniform float u_depth;
+      uniform float u_subtlety;
+
+      float getLuma(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+
+      vec3 enhanceColor(vec2 uv) {
+        vec2 cuv = clamp(uv, 0.001, 0.999);
+        vec3 col = texture2D(u_tex, cuv).rgb;
+
+        if (u_sharpness > 0.01) {
+          vec3 n = texture2D(u_tex, clamp(cuv + vec2(0.0, -u_texel.y), 0.001, 0.999)).rgb;
+          vec3 s = texture2D(u_tex, clamp(cuv + vec2(0.0,  u_texel.y), 0.001, 0.999)).rgb;
+          vec3 e = texture2D(u_tex, clamp(cuv + vec2( u_texel.x, 0.0), 0.001, 0.999)).rgb;
+          vec3 w = texture2D(u_tex, clamp(cuv + vec2(-u_texel.x, 0.0), 0.001, 0.999)).rgb;
+          col = clamp(col + (col - (n + s + e + w) * 0.25) * u_sharpness, 0.0, 1.0);
+        }
+
+        col = clamp((col + u_pbright - 0.5) * u_contrast + 0.5, 0.0, 1.0);
+
+        if (u_vivid > 0.01) {
+          vec3 scurve = col * col * (3.0 - 2.0 * col);
+          col = mix(col, scurve, u_vivid * 0.55);
+          float l = getLuma(col);
+          float satAmt = max(col.r, max(col.g, col.b)) - min(col.r, min(col.g, col.b));
+          col = mix(vec3(l), col, 1.0 + u_vivid * 0.55 * (1.0 - satAmt));
+        }
+
+        float luma = getLuma(col);
+        col = mix(vec3(luma), col, u_saturation);
+        col.r += u_temp * 0.12 + u_tint * 0.05;
+        col.g -= u_tint * 0.08;
+        col.b -= u_temp * 0.12 - u_tint * 0.05;
+        col *= u_rgb;
+        return clamp(col, 0.0, 1.0);
+      }
+
+      float estimateDepth(vec2 uv) {
+        vec3 c0 = texture2D(u_tex, clamp(uv, 0.002, 0.998)).rgb;
+        vec3 c1 = texture2D(u_tex, clamp(uv + vec2(u_texel.x * 6.0, 0.0), 0.002, 0.998)).rgb;
+        vec3 c2 = texture2D(u_tex, clamp(uv - vec2(u_texel.x * 6.0, 0.0), 0.002, 0.998)).rgb;
+        float avgLuma = (getLuma(c0) + getLuma(c1) + getLuma(c2)) * 0.3333;
+        float centerBias = 1.0 - smoothstep(0.0, 0.85, length(uv - vec2(0.5, 0.58)));
+        float groundCue = smoothstep(0.05, 0.95, uv.y);
+        return (avgLuma * 0.45 + centerBias * 0.35 + groundCue * 0.20) - 0.35;
+      }
+
+      void main() {
+        if (u_anaglyphMode == 0) {
+          gl_FragColor = vec4(enhanceColor(v_uv), 1.0);
+          return;
+        }
+        vec3 leftEye;
+        vec3 rightEye;
+        if (u_isSBS == 1) {
+          float conv = u_depth * 0.025;
+          leftEye = enhanceColor(vec2(clamp(v_uv.x * 0.5 + conv, 0.001, 0.499), v_uv.y));
+          rightEye = enhanceColor(vec2(clamp(0.5 + v_uv.x * 0.5 - conv, 0.501, 0.999), v_uv.y));
+        } else {
+          float shift = u_depth * 0.018 * (0.45 + estimateDepth(v_uv));
+          leftEye = enhanceColor(v_uv + vec2(shift, 0.0));
+          rightEye = enhanceColor(v_uv - vec2(shift, 0.0));
+        }
+
+        vec3 ana;
+        if (u_anaglyphMode == 1) {
+          ana = vec3(leftEye.r, rightEye.g, rightEye.b);
+        } else if (u_anaglyphMode == 2) {
+          ana.r = 0.4561 * leftEye.r + 0.5005 * leftEye.g + 0.1764 * leftEye.b - 0.0435 * rightEye.r - 0.0879 * rightEye.g - 0.0016 * rightEye.b;
+          ana.g = -0.0401 * leftEye.r - 0.0378 * leftEye.g - 0.0158 * leftEye.b + 0.3785 * rightEye.r + 0.7336 * rightEye.g - 0.0185 * rightEye.b;
+          ana.b = -0.0152 * leftEye.r - 0.0206 * leftEye.g - 0.0055 * leftEye.b - 0.0722 * rightEye.r - 0.1130 * rightEye.g + 1.2264 * rightEye.b;
+        } else if (u_anaglyphMode == 3) {
+          ana = vec3(leftEye.r, leftEye.g, rightEye.b);
+        } else {
+          ana = vec3(rightEye.r, leftEye.g, rightEye.b);
+        }
+        gl_FragColor = vec4(mix((leftEye + rightEye) * 0.5, clamp(ana, 0.0, 1.0), u_subtlety), 1.0);
+      }
+    `;
+
+    function initWebGL() {
+      if (!gl) { canvas.style.display = 'none'; return; }
+      const compile = (type, src) => {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        return s;
+      };
+      glProgram = gl.createProgram();
+      gl.attachShader(glProgram, compile(gl.VERTEX_SHADER, vsSource));
+      gl.attachShader(glProgram, compile(gl.FRAGMENT_SHADER, fsSource));
+      gl.linkProgram(glProgram);
+      gl.useProgram(glProgram);
+
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(glProgram, 'a_pos');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+
+      glTexture = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, glTexture);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      ['u_texel','u_sharpness','u_contrast','u_saturation','u_vivid','u_pbright',
+       'u_temp','u_tint','u_rgb','u_anaglyphMode','u_isSBS','u_depth','u_subtlety']
+       .forEach(n => uniforms[n] = gl.getUniformLocation(glProgram, n));
+    }
+
+    function updateCanvasResolution() {
+      if (!video.videoWidth || !video.videoHeight || !gl) return;
+      const maxDim = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096, 4096);
+      let targetW = video.videoWidth * params.renderScale;
+      let targetH = video.videoHeight * params.renderScale;
+      const maxSide = Math.max(targetW, targetH);
+      if (maxSide > maxDim) {
+        const r = maxDim / maxSide;
+        targetW = Math.round(targetW * r);
+        targetH = Math.round(targetH * r);
+      }
+      if (canvas.width !== Math.round(targetW) || canvas.height !== Math.round(targetH)) {
+        canvas.width = Math.max(2, Math.round(targetW));
+        canvas.height = Math.max(2, Math.round(targetH));
+        gl.viewport(0, 0, canvas.width, canvas.height);
+      }
+    }
+
+    function renderFrame() {
+      if (gl && glProgram && video.readyState >= 2) {
+        updateCanvasResolution();
+        gl.useProgram(glProgram);
+        gl.bindTexture(gl.TEXTURE_2D, glTexture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, video);
+
+        gl.uniform2f(uniforms.u_texel, 1.0 / canvas.width, 1.0 / canvas.height);
+        gl.uniform1f(uniforms.u_sharpness, params.sharpness);
+        gl.uniform1f(uniforms.u_contrast, params.contrast);
+        gl.uniform1f(uniforms.u_saturation, params.saturation);
+        gl.uniform1f(uniforms.u_vivid, params.vivid);
+        gl.uniform1f(uniforms.u_pbright, params.pbright);
+        gl.uniform1f(uniforms.u_temp, params.temp);
+        gl.uniform1f(uniforms.u_tint, params.tint);
+        gl.uniform3f(uniforms.u_rgb, params.rGain, params.gGain, params.bGain);
+        gl.uniform1i(uniforms.u_anaglyphMode, params.anaglyphMode);
+        gl.uniform1i(uniforms.u_isSBS, params.isSBS);
+        gl.uniform1f(uniforms.u_depth, params.depth);
+        gl.uniform1f(uniforms.u_subtlety, params.subtlety);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+      requestAnimationFrame(renderFrame);
+    }
+
+    initWebGL();
+    requestAnimationFrame(renderFrame);
+
+    // =========================================================
+    // 2. LANDSCAPE & FULLSCREEN (वीडियो बिना कटे स्क्रीन के अनुसार फ़िट)
+    // =========================================================
+    function syncVideoToScreen() {
+      updateCanvasResolution();
+      const mode = aspects[currentAspectIdx] || aspects[0];
+      canvas.style.objectFit = mode.fit;
+      canvas.style.transform = mode.transform;
+      video.style.objectFit = mode.fit;
+      video.style.transform = mode.transform;
+    }
+
+    window.addEventListener('resize', () => {
+      syncVideoToScreen();
+    });
+
+    if (screen.orientation && screen.orientation.addEventListener) {
+      screen.orientation.addEventListener('change', () => {
+        setTimeout(syncVideoToScreen, 120);
+      });
+    }
+
+    async function enterFullscreenFill() {
+      isFullscreenActive = true;
+      appShell.classList.add('is-fullscreen');
+      document.getElementById('btn-fullscreen').textContent = '✕ Exit Full';
+
+      // लैंडस्केप/फुलस्क्रीन पर हमेशा पूरा वीडियो दिखे (Fit = contain), कटे नहीं
+      if (currentAspectIdx === 1) {
+        setAspect(0, true);
+      } else {
+        syncVideoToScreen();
+      }
+
+      try {
+        if (appShell.requestFullscreen) await appShell.requestFullscreen();
+        else if (appShell.webkitRequestFullscreen) await appShell.webkitRequestFullscreen();
+      } catch (err) {}
+
+      try {
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (err) {}
+
+      setTimeout(syncVideoToScreen, 150);
+      showGestureFeedback('Full Screen • Fit to Screen');
+    }
+
+    async function exitFullscreenFill() {
+      isFullscreenActive = false;
+      appShell.classList.remove('is-fullscreen');
+      document.getElementById('btn-fullscreen').textContent = '⛶ Full Screen';
+
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (document.webkitFullscreenElement) await document.webkitExitFullscreen();
+      } catch (err) {}
+
+      try {
+        if (screen.orientation && screen.orientation.unlock) {
+          screen.orientation.unlock();
+        }
+      } catch (err) {}
+
+      setTimeout(syncVideoToScreen, 150);
+    }
+
+    function toggleFullscreen() {
+      if (isFullscreenActive || document.fullscreenElement || document.webkitFullscreenElement) {
+        exitFullscreenFill();
+      } else {
+        enterFullscreenFill();
+      }
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && isFullscreenActive) {
+        isFullscreenActive = false;
+        appShell.classList.remove('is-fullscreen');
+        document.getElementById('btn-fullscreen').textContent = '⛶ Full Screen';
+      }
+      setTimeout(syncVideoToScreen, 120);
+    });
+
+    document.getElementById('btn-fullscreen').onclick = toggleFullscreen;
+
+    // =========================================================
+    // 3. DRISHYA LINES CONTROLS (OFF by default until requested)
+    // =========================================================
+    function setLineColor(color, btnEl = null) {
+      linesOverlay.style.setProperty('--lineColor', color);
+      const btns = document.querySelectorAll('#line-color-btns .cbtn');
+      btns.forEach(b => {
+        const match = btnEl ? b === btnEl : b.dataset.c.toLowerCase() === color.toLowerCase();
+        b.classList.toggle('active', match);
+        if (match) document.getElementById('val-line-color').textContent = b.dataset.name;
+      });
+    }
+
+    function setLineThick(val) {
+      linesOverlay.style.setProperty('--thick', `${val}px`);
+      document.getElementById('thickVal').textContent = `${val}px`;
+      document.getElementById('sl-line-thick').value = val;
+    }
+
+    function setLineGap(val) {
+      linesOverlay.style.setProperty('--gap', `${val}px`);
+      document.getElementById('gapVal').textContent = `${val}px`;
+      document.getElementById('sl-line-gap').value = val;
+    }
+
+    function setLineOp(val) {
+      linesOverlay.style.opacity = val / 100;
+      document.getElementById('opVal').textContent = `${val}%`;
+      document.getElementById('sl-line-op').value = val;
+    }
+
+    function setLineAngle(deg) {
+      linesOverlay.style.setProperty('--angle', `${deg}deg`);
+      document.getElementById('val-line-angle').textContent = deg === 90 ? 'Vertical 90°' : 'Horizontal 0°';
+      document.querySelectorAll('#line-angle-chips .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.ang) === deg));
+    }
+
+    function setLinesVisible(state, silent = false) {
+      showLines = state;
+      linesOverlay.style.display = showLines ? 'block' : 'none';
+      document.getElementById('val-lines-on').textContent = showLines ? 'ON' : 'OFF';
+      document.getElementById('btn-lines-toggle').classList.toggle('active', showLines);
+      const quickBtn = document.getElementById('btn-quick-lines');
+      quickBtn.classList.toggle('active', showLines);
+      quickBtn.textContent = showLines ? '👁️ Lines ON' : '👁️ Lines';
+      if (!silent) showGestureFeedback(showLines ? 'Drishya Lines ON' : 'Drishya Lines OFF');
+    }
+
+    function resetLines(silent = false) {
+      setLineColor('#808080');
+      setLineThick(3);
+      setLineGap(58);
+      setLineOp(90);
+      setLineAngle(90);
+      setLinesVisible(false, silent);
+    }
+
+    document.querySelectorAll('#line-color-btns .cbtn').forEach(btn => {
+      btn.onclick = () => {
+        setLineColor(btn.dataset.c, btn);
+        if (!showLines) setLinesVisible(true);
+      };
+    });
+    document.getElementById('sl-line-thick').addEventListener('input', e => setLineThick(e.target.value));
+    document.getElementById('sl-line-gap').addEventListener('input', e => setLineGap(e.target.value));
+    document.getElementById('sl-line-op').addEventListener('input', e => setLineOp(e.target.value));
+    document.querySelectorAll('#line-angle-chips .chip').forEach(c => {
+      c.onclick = () => {
+        setLineAngle(Number(c.dataset.ang));
+        if (!showLines) setLinesVisible(true);
+      };
+    });
+    document.getElementById('btn-lines-toggle').onclick = () => setLinesVisible(!showLines);
+    document.getElementById('btn-quick-lines').onclick = () => setLinesVisible(!showLines);
+    document.getElementById('btn-lines-reset').onclick = () => resetLines(false);
+
+    // =========================================================
+    // 4. TOP-RIGHT SETTINGS, 2" RIGHT-EDGE OPEN & UP/DOWN SCROLL GESTURE
+    // =========================================================
+    function openSettings(tabId = null) {
+      settingsWindow.classList.add('open');
+      floatingSettingsBtn.classList.add('hidden-by-panel');
+      rightEdgeCue.style.display = 'none';
+      if (tabId) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabId));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === tabId));
+        settingsBody.scrollTop = 0;
+      }
+    }
+
+    function closeSettings() {
+      settingsWindow.classList.remove('open');
+      floatingSettingsBtn.classList.remove('hidden-by-panel');
+      rightEdgeCue.style.display = 'block';
+      if (params.layout === 'split') setLayoutMode('cinema');
+    }
+
+    floatingSettingsBtn.onclick = e => {
+      e.stopPropagation();
+      settingsWindow.classList.contains('open') ? closeSettings() : openSettings();
+    };
+    document.getElementById('btn-close-settings').onclick = closeSettings;
+    rightEdgeCue.onclick = () => openSettings();
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.onclick = () => openSettings(btn.dataset.tab);
+    });
+
+    // Swipe right on Settings header to close
+    let hdrStartX = null;
+    document.getElementById('settings-header').addEventListener('pointerdown', e => { hdrStartX = e.clientX; });
+    document.getElementById('settings-header').addEventListener('pointerup', e => {
+      if (hdrStartX !== null && e.clientX - hdrStartX > 65) closeSettings();
+      hdrStartX = null;
+    });
+
+    // Dedicated Vertical Up/Down Scroll Gestures inside Settings
+    document.getElementById('btn-scroll-up').onclick = () => {
+      settingsBody.scrollBy({ top: -110, behavior: 'smooth' });
+    };
+    document.getElementById('btn-scroll-down').onclick = () => {
+      settingsBody.scrollBy({ top: 110, behavior: 'smooth' });
+    };
+
+    let sbDragging = false, sbStartY = 0, sbStartScroll = 0;
+    settingsBody.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') return;
+      if (e.target.tagName === 'INPUT') return;
+      sbDragging = true;
+      sbStartY = e.clientY;
+      sbStartScroll = settingsBody.scrollTop;
+    });
+    settingsBody.addEventListener('pointermove', e => {
+      if (!sbDragging) return;
+      settingsBody.scrollTop = sbStartScroll - (e.clientY - sbStartY);
+    });
+    settingsBody.addEventListener('pointerup', () => { sbDragging = false; });
+    settingsBody.addEventListener('pointercancel', () => { sbDragging = false; });
+
+    document.querySelectorAll('.studio-slider').forEach(slider => {
+      let sTouchX = 0, sTouchY = 0, sSavedVal = 0, sScrollMode = false;
+      slider.addEventListener('touchstart', e => {
+        sTouchX = e.touches[0].clientX;
+        sTouchY = e.touches[0].clientY;
+        sSavedVal = slider.value;
+        sScrollMode = false;
+      }, { passive: true });
+      slider.addEventListener('touchmove', e => {
+        const dx = Math.abs(e.touches[0].clientX - sTouchX);
+        const dy = Math.abs(e.touches[0].clientY - sTouchY);
+        if (!sScrollMode && dy > 8 && dy > dx) {
+          sScrollMode = true;
+          slider.value = sSavedVal;
+          slider.dispatchEvent(new Event('input'));
+        }
+      }, { passive: true });
+    });
+
+    let wheelAccum = 0, wheelResetTimer = null;
+    gestureLayer.addEventListener('wheel', e => {
+      if (isLocked) return;
+      e.preventDefault();
+      const inRightTwoInches = e.clientX >= wrapper.clientWidth - TWO_INCHES_PX;
+      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (inRightTwoInches ? e.deltaY : 0);
+      if (!delta) return;
+
+      wheelAccum += Math.abs(delta);
+      clearTimeout(wheelResetTimer);
+      wheelResetTimer = setTimeout(() => { wheelAccum = 0; }, 850);
+
+      const pct = Math.min(100, (wheelAccum / TWO_INCHES_PX) * 100);
+      const inches = Math.min(2.0, (wheelAccum / TWO_INCHES_PX) * 2.0).toFixed(1);
+
+      if (!settingsWindow.classList.contains('open')) {
+        showGestureFeedback(`2" Edge Scroll ${inches}" / 2.0"`, pct);
+        if (wheelAccum >= TWO_INCHES_PX) {
+          wheelAccum = 0;
+          openSettings();
+          showGestureFeedback('Settings Opened', 100);
+        }
+      } else {
+        showGestureFeedback(`Scroll ${inches}" / 2.0" → Close`, pct);
+        if (wheelAccum >= TWO_INCHES_PX) {
+          wheelAccum = 0;
+          closeSettings();
+          showGestureFeedback('Settings Closed');
+        }
+      }
+    }, { passive: false });
+
+    // =========================================================
+    // 5. QUALITY, 3D & COLOR BINDINGS
+    // =========================================================
+    function setQualityPreset(q) {
+      params.quality = q;
+      document.querySelectorAll('#quality-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.q === q));
+      const presets = {
+        auto:  { label: 'AUTO', scale: 1.0, sharp: 0, contrast: 100, sat: 100, vivid: 0 },
+        hd:    { label: '1080P HD', scale: 1.0, sharp: 35, contrast: 104, sat: 105, vivid: 15 },
+        uhd:   { label: 'ULTRA HD', scale: 1.5, sharp: 65, contrast: 108, sat: 112, vivid: 35 },
+        '4k':  { label: '4K UHD', scale: 2.0, sharp: 95, contrast: 110, sat: 115, vivid: 45 },
+        '8k':  { label: '8K MASTER', scale: 2.5, sharp: 135, contrast: 114, sat: 120, vivid: 60 },
+        vivid: { label: 'VIVID PRO', scale: 1.5, sharp: 75, contrast: 118, sat: 138, vivid: 85 }
+      };
+      const p = presets[q] || presets.auto;
+      params.renderScale = p.scale;
+      qualityBadge.textContent = p.label;
+      document.getElementById('val-quality').textContent = p.label;
+
+      setSlider('sl-sharp', p.sharp);
+      setSlider('sl-contrast', p.contrast);
+      setSlider('sl-sat', p.sat);
+      setSlider('sl-vivid', p.vivid);
+      showGestureFeedback(`Mode: ${p.label}`);
+    }
+
+    function setSlider(id, val) {
+      const el = document.getElementById(id);
+      el.value = val;
+      el.dispatchEvent(new Event('input'));
+    }
+
+    function bindSlider(id, valId, suffix, applyFn) {
+      const el = document.getElementById(id);
+      const lbl = document.getElementById(valId);
+      el.addEventListener('input', () => {
+        const v = Number(el.value);
+        if (lbl) lbl.textContent = `${v}${suffix}`;
+        applyFn(v);
+      });
+    }
+
+    bindSlider('sl-sharp', 'val-sharp', '%', v => params.sharpness = v / 100);
+    bindSlider('sl-contrast', 'val-contrast', '%', v => params.contrast = v / 100);
+    bindSlider('sl-sat', 'val-sat', '%', v => params.saturation = v / 100);
+    bindSlider('sl-vivid', 'val-vivid', '%', v => params.vivid = v / 100);
+    bindSlider('sl-pbright', 'val-pbright', '', v => params.pbright = v / 100);
+    bindSlider('sl-depth', 'val-depth', '%', v => params.depth = v / 100);
+    bindSlider('sl-subtle', 'val-subtle', '%', v => params.subtlety = v / 100);
+    bindSlider('sl-temp', 'val-temp', '', v => params.temp = v / 100);
+    bindSlider('sl-tint', 'val-tint', '', v => params.tint = v / 100);
+
+    ['sl-r', 'sl-g', 'sl-b'].forEach(id => {
+      document.getElementById(id).addEventListener('input', () => {
+        const r = Number(document.getElementById('sl-r').value);
+        const g = Number(document.getElementById('sl-g').value);
+        const b = Number(document.getElementById('sl-b').value);
+        params.rGain = r / 100; params.gGain = g / 100; params.bGain = b / 100;
+        document.getElementById('val-rgb').textContent = `${r}/${g}/${b}`;
+      });
+    });
+
+    bindSlider('sl-vol', 'val-vol', '%', v => { video.muted = false; video.volume = v / 100; });
+    bindSlider('sl-sbright', 'val-sbright', '%', v => {
+      screenBrightness = v / 100;
+      brightnessOverlay.style.opacity = (1 - screenBrightness) * 0.85;
+    });
+    bindSlider('sl-subsize', 'val-subsize', 'px', v => { subtitleOverlay.style.fontSize = `${v}px`; });
+
+    function setAnaglyphMode(m) {
+      params.anaglyphMode = Number(m);
+      const names = ['Off', 'Red-Cyan', 'Dubois Subtle', 'Amber-Blue', 'Green-Magenta'];
+      document.getElementById('val-3dmode').textContent = names[params.anaglyphMode];
+      document.querySelectorAll('#anaglyph-chips .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.m) === params.anaglyphMode));
+      badge3d.classList.toggle('active', params.anaglyphMode > 0);
+      showGestureFeedback(params.anaglyphMode > 0 ? `3D: ${names[params.anaglyphMode]}` : '3D Off');
+    }
+
+    function setLayoutMode(l) {
+      params.layout = l;
+      document.querySelectorAll('#layout-chips .chip').forEach(c => c.classList.toggle('active', c.dataset.l === l));
+      document.getElementById('val-layout').textContent = l.charAt(0).toUpperCase() + l.slice(1);
+      appShell.classList.remove('layout-theater', 'layout-split');
+      if (l === 'theater') {
+        if (isFullscreenActive) exitFullscreenFill();
+        appShell.classList.add('layout-theater');
+      } else if (l === 'split') {
+        if (isFullscreenActive) exitFullscreenFill();
+        appShell.classList.add('layout-split');
+        openSettings();
+      } else if (l === 'fullscreen') {
+        enterFullscreenFill();
+      } else {
+        if (isFullscreenActive) exitFullscreenFill();
+      }
+      setTimeout(syncVideoToScreen, 100);
+    }
+
+    function setAspect(idx, silent = false) {
+      currentAspectIdx = idx;
+      const mode = aspects[idx];
+      canvas.style.objectFit = mode.fit;
+      canvas.style.transform = mode.transform;
+      video.style.objectFit = mode.fit;
+      video.style.transform = mode.transform;
+      document.getElementById('val-aspect').textContent = mode.label;
+      document.getElementById('btn-quick-aspect').textContent = mode.label;
+      document.querySelectorAll('#aspect-chips .chip').forEach(c => c.classList.toggle('active', Number(c.dataset.a) === idx));
+      if (!silent) showGestureFeedback(`Screen: ${mode.label}`);
+    }
+
+    document.getElementById('btn-quick-aspect').onclick = () => {
+      setAspect((currentAspectIdx + 1) % aspects.length);
+    };
+
+    document.querySelectorAll('#quality-chips .chip').forEach(c => c.onclick = () => setQualityPreset(c.dataset.q));
+    document.querySelectorAll('#anaglyph-chips .chip').forEach(c => c.onclick = () => setAnaglyphMode(c.dataset.m));
+    document.querySelectorAll('#sbs-chips .chip').forEach(c => c.onclick = () => {
+      params.isSBS = Number(c.dataset.sbs);
+      document.getElementById('val-sbs').textContent = params.isSBS ? 'Half-SBS 3D' : '2D → 3D';
+      document.querySelectorAll('#sbs-chips .chip').forEach(x => x.classList.toggle('active', x === c));
+    });
+    document.querySelectorAll('#layout-chips .chip').forEach(c => c.onclick = () => setLayoutMode(c.dataset.l));
+    document.querySelectorAll('#aspect-chips .chip').forEach(c => c.onclick = () => setAspect(Number(c.dataset.a)));
+    document.querySelectorAll('#speed-chips .chip').forEach(c => c.onclick = () => {
+      const sp = Number(c.dataset.sp);
+      video.playbackRate = sp;
+      document.getElementById('val-speed').textContent = `${sp}x`;
+      document.querySelectorAll('#speed-chips .chip').forEach(x => x.classList.toggle('active', x === c));
+      showGestureFeedback(`Speed ${sp}x`);
+    });
+
+    function resetStudio() {
+      setQualityPreset('auto');
+      setAnaglyphMode(0);
+      setAspect(0, true);
+      resetLines(true);
+      setSlider('sl-pbright', 0);
+      setSlider('sl-depth', 35);
+      setSlider('sl-subtle', 70);
+      setSlider('sl-temp', 0);
+      setSlider('sl-tint', 0);
+      setSlider('sl-r', 100);
+      setSlider('sl-g', 100);
+      setSlider('sl-b', 100);
+      setSlider('sl-sbright', 100);
+      setLayoutMode('cinema');
+      showGestureFeedback('All Settings Reset');
+    }
+    document.getElementById('btn-reset-studio').onclick = resetStudio;
+
+    // =========================================================
+    // 6. AI VOICE COMMAND ENGINE (Hindi + Hinglish + English)
+    // =========================================================
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let recognition = null, isListening = false, voiceReplyEnabled = true, voiceLang = 'en-IN';
+
+    function aiSpeak(msg) {
+      if (!voiceReplyEnabled || !('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(msg);
+        u.lang = voiceLang;
+        u.rate = 1.05;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    function setVoiceUIState(listening, statusMsg = null) {
+      isListening = listening;
+      btnVoiceMic.classList.toggle('voice-listening', listening);
+      document.getElementById('btn-mic-quick').classList.toggle('voice-listening', listening);
+      btnVoiceMic.textContent = listening ? '🔴 सुन रहा हूँ...' : '🎙️ बोलें (Mic)';
+      document.getElementById('val-voice-state').textContent = listening ? 'Listening...' : 'Ready';
+      if (statusMsg) voiceStatus.textContent = statusMsg;
+    }
+
+    function executeAICommand(raw) {
+      const cmd = (raw || '').toLowerCase().trim();
+      if (!cmd) return;
+      voiceCmdInput.value = raw;
+      const numMatch = cmd.match(/(\d+)/);
+      const num = numMatch ? Number(numMatch[1]) : null;
+      let reply = '';
+
+      if (/(lines? off|hide lines?|disable lines?|लाइन बंद|लाइन ऑफ|लाइन हटाओ|line band|line hatao)/.test(cmd)) {
+        setLinesVisible(false); reply = 'Lines hidden';
+      } else if (/(lines? on|show lines?|enable lines?|लाइन ऑन|लाइन चालू|लाइन दिखाओ|line chalu|line dikhao)/.test(cmd)) {
+        setLinesVisible(true); reply = 'Lines on';
+      } else if (/(red|laal|लाल)/.test(cmd) && /(line|लाइन)/.test(cmd)) {
+        setLineColor('#ff0000'); setLinesVisible(true); reply = 'Red lines';
+      } else if (/(green|hara|हरा|हरी)/.test(cmd) && /(line|लाइन)/.test(cmd)) {
+        setLineColor('#00c853'); setLinesVisible(true); reply = 'Green lines';
+      } else if (/(blue|neela|नीला|नीली)/.test(cmd)) {
+        setLineColor('#2196F3'); setLinesVisible(true); reply = 'Blue lines';
+      } else if (/(yellow|peela|पीला|पीली)/.test(cmd)) {
+        setLineColor('#ffeb3b'); setLinesVisible(true); reply = 'Yellow lines';
+      } else if (/(grey|gray|ग्रे)/.test(cmd)) {
+        setLineColor('#808080'); setLinesVisible(true); reply = 'Grey lines';
+      } else if (/(black|काली|काला)/.test(cmd) && /(line|लाइन)/.test(cmd)) {
+        setLineColor('#000000'); setLinesVisible(true); reply = 'Black lines';
+      } else if (/(white|सफेद)/.test(cmd) && /(line|लाइन)/.test(cmd)) {
+        setLineColor('#ffffff'); setLinesVisible(true); reply = 'White lines';
+      } else if (/(thicker|मोटी|moti)/.test(cmd)) {
+        setLineThick(Math.min(15, Number(document.getElementById('sl-line-thick').value) + 2));
+        if (!showLines) setLinesVisible(true, true);
+        reply = 'Thicker lines';
+      } else if (/(thinner|पतली|patli)/.test(cmd)) {
+        setLineThick(Math.max(1, Number(document.getElementById('sl-line-thick').value) - 2));
+        if (!showLines) setLinesVisible(true, true);
+        reply = 'Thinner lines';
+      } else if (/(play|resume|start|चलाओ|प्ले|शुरू|chalao|shuru)/.test(cmd)) {
+        if (!video.src) { reply = 'पहले Video चुनें'; videoInput.click(); }
+        else { video.play().catch(() => {}); reply = 'Playing'; }
+      } else if (/(pause|stop|halt|रोको|पॉज|रुको|roko)/.test(cmd)) {
+        video.pause(); reply = 'Paused';
+      } else if (/(next|अगला|agla)/.test(cmd)) {
+        document.getElementById('btn-next').click(); reply = 'Next';
+      } else if (/(previous|prev|पिछला|pichla)/.test(cmd)) {
+        document.getElementById('btn-prev').click(); reply = 'Previous';
+      } else if (/(forward|ahead|skip|आगे|aage)/.test(cmd)) {
+        const s = num || 10; video.currentTime += s; reply = `Forward ${s}s`;
+      } else if (/(back|rewind|पीछे|peeche|piche)/.test(cmd)) {
+        const s = num || 10; video.currentTime = Math.max(0, video.currentTime - s); reply = `Back ${s}s`;
+      } else if (/(unmute|sound on|आवाज खोलो|awaz kholo)/.test(cmd)) {
+        video.muted = false; reply = 'Unmuted';
+      } else if (/(mute|silent|म्यूट|आवाज बंद|awaz band)/.test(cmd)) {
+        video.muted = true; reply = 'Muted';
+      } else if (/(volume|आवाज|आवाज़|awaz|aawaz)/.test(cmd) && num !== null) {
+        setSlider('sl-vol', Math.max(0, Math.min(100, num))); reply = `Volume ${num}%`;
+      } else if (/(volume up|louder|आवाज बढ़ा|तेज|badhao)/.test(cmd)) {
+        setSlider('sl-vol', Math.min(100, Math.round(video.volume * 100) + 20)); reply = 'Volume up';
+      } else if (/(volume down|quieter|आवाज कम|kam karo)/.test(cmd)) {
+        setSlider('sl-vol', Math.max(0, Math.round(video.volume * 100) - 20)); reply = 'Volume down';
+      } else if (/(close settings|सेटिंग बंद|setting band)/.test(cmd)) {
+        closeSettings(); reply = 'Settings closed';
+      } else if (/(settings|setting|सेटिंग|खोलो|kholo)/.test(cmd)) {
+        openSettings(); reply = 'Settings opened';
+      } else if (/(exit full|फुल स्क्रीन बंद)/.test(cmd)) {
+        exitFullscreenFill(); reply = 'Exited fullscreen';
+      } else if (/(full ?screen|फुल स्क्रीन|पूरी स्क्रीन|poori screen)/.test(cmd)) {
+        enterFullscreenFill(); reply = 'Fullscreen';
+      } else if (/(fill screen|fill|भरें)/.test(cmd)) {
+        setAspect(1); reply = 'Screen filled';
+      } else if (/(fit screen|fit)/.test(cmd)) {
+        setAspect(0); reply = 'Screen fit';
+      } else if (/(theater|ambient|थिएटर)/.test(cmd)) {
+        setLayoutMode('theater'); reply = 'Theater layout';
+      } else if (/(3d off|anaglyph off|2d|3d बंद|थ्री डी बंद)/.test(cmd)) {
+        setAnaglyphMode(0); reply = '3D off';
+      } else if (/(amber|blue)/.test(cmd)) {
+        setAnaglyphMode(3); reply = 'Amber Blue 3D';
+      } else if (/(green|magenta)/.test(cmd)) {
+        setAnaglyphMode(4); reply = 'Green Magenta 3D';
+      } else if (/(classic)/.test(cmd)) {
+        setAnaglyphMode(1); reply = 'Classic Red Cyan 3D';
+      } else if (/(3d|anaglyph|dubois|थ्री डी)/.test(cmd)) {
+        setAnaglyphMode(2); reply = 'Subtle 3D enabled';
+      } else if (/(more depth|deeper|गहराई बढ़ा)/.test(cmd)) {
+        if (params.anaglyphMode === 0) setAnaglyphMode(2);
+        setSlider('sl-depth', Math.min(100, Math.round(params.depth * 100) + 25));
+        reply = 'More depth';
+      } else if (/(less depth|subtle|गहराई कम)/.test(cmd)) {
+        setSlider('sl-depth', 25); setSlider('sl-subtle', 55); reply = 'Subtle depth';
+      } else if (/\b8k\b/.test(cmd)) { setQualityPreset('8k'); reply = '8K Master'; }
+      else if (/\b4k\b/.test(cmd)) { setQualityPreset('4k'); reply = '4K Ultra HD'; }
+      else if (/(ultra hd|uhd)/.test(cmd)) { setQualityPreset('uhd'); reply = 'Ultra HD'; }
+      else if (/(vivid|विविड)/.test(cmd)) { setQualityPreset('vivid'); reply = 'Vivid Pro'; }
+      else if (/(sharpness|sharp|शार्प)/.test(cmd)) {
+        setSlider('sl-sharp', Math.min(200, Math.round(params.sharpness * 100) + 40)); reply = 'Sharpness boosted';
+      } else if (/(contrast|कंट्रास्ट)/.test(cmd)) {
+        setSlider('sl-contrast', Math.min(180, Math.round(params.contrast * 100) + 15)); reply = 'Contrast boosted';
+      } else if (/(saturation|रंग)/.test(cmd)) {
+        setSlider('sl-sat', Math.min(220, Math.round(params.saturation * 100) + 25)); reply = 'Saturation boosted';
+      } else if (/(reset|रीसेट)/.test(cmd)) {
+        resetStudio(); reply = 'Settings reset';
+      } else {
+        reply = `समझा नहीं: "${raw}"`;
+      }
+
+      voiceStatus.textContent = `🤖 ${reply}`;
+      showGestureFeedback(`🤖 ${reply}`);
+      aiSpeak(reply);
+    }
+
+    function startOrStopVoice() {
+      voicePanel.classList.add('open');
+
+      if (!SpeechRec) {
+        setVoiceUIState(false, '⚠️ यह ब्राउज़र Voice Mic सपोर्ट नहीं करता — नीचे टाइप करें या Chip दबाएँ');
+        voiceCmdInput.focus();
+        return;
+      }
+
+      if (isListening && recognition) {
+        try { recognition.stop(); } catch (e) {}
+        setVoiceUIState(false, 'माइक बंद किया गया');
+        return;
+      }
+
+      try {
+        recognition = new SpeechRec();
+        recognition.lang = voiceLang;
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+
+        recognition.onstart = () => {
+          setVoiceUIState(true, `🎙️ सुन रहा हूँ (${voiceLang})... बोलिए`);
+        };
+
+        recognition.onresult = e => {
+          let interim = '', finalStr = '';
+          for (let i = e.resultIndex; i < e.results.length; i++) {
+            const txt = e.results[i][0].transcript;
+            if (e.results[i].isFinal) finalStr += txt;
+            else interim += txt;
+          }
+          if (interim) {
+            voiceCmdInput.value = interim;
+            voiceStatus.textContent = `सुन रहा हूँ: "${interim}"`;
+          }
+          if (finalStr) executeAICommand(finalStr);
+        };
+
+        recognition.onerror = e => {
+          let msg = `⚠️ Mic Error: ${e.error}`;
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            msg = '⚠️ Mic ब्लॉक है (file:// पर माइक नहीं चलता) — नीचे टाइप करें या Chip दबाएँ';
+          } else if (e.error === 'no-speech') {
+            msg = '⚠️ आवाज नहीं सुनाई दी — दोबारा बोलें या टाइप करें';
+          } else if (e.error === 'network') {
+            msg = '⚠️ Voice के लिए Internet चाहिए (या नीचे टाइप करें)';
+          }
+          setVoiceUIState(false, msg);
+        };
+
+        recognition.onend = () => { setVoiceUIState(false); };
+        recognition.start();
+      } catch (err) {
+        setVoiceUIState(false, '⚠️ Mic शुरू नहीं हुआ — नीचे कमांड टाइप करें');
+      }
+    }
+
+    document.getElementById('btn-mic-quick').onclick = e => { e.stopPropagation(); startOrStopVoice(); };
+    document.getElementById('btn-open-voice-panel').onclick = () => { closeSettings(); startOrStopVoice(); };
+    btnVoiceMic.onclick = startOrStopVoice;
+    document.getElementById('btn-voice-close').onclick = () => {
+      if (isListening && recognition) try { recognition.stop(); } catch (e) {}
+      voicePanel.classList.remove('open');
+    };
+    btnVoiceLang.onclick = () => {
+      voiceLang = voiceLang === 'en-IN' ? 'hi-IN' : 'en-IN';
+      btnVoiceLang.textContent = `🌐 ${voiceLang}`;
+      voiceStatus.textContent = voiceLang === 'hi-IN' ? 'भाषा: हिन्दी (hi-IN)' : 'Language: English / Hinglish (en-IN)';
+    };
+    document.getElementById('btn-voice-speak').onclick = e => {
+      voiceReplyEnabled = !voiceReplyEnabled;
+      e.target.textContent = voiceReplyEnabled ? '🔊' : '🔇';
+    };
+    document.getElementById('btn-voice-run').onclick = () => executeAICommand(voiceCmdInput.value);
+    voiceCmdInput.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Enter') executeAICommand(voiceCmdInput.value);
+    });
+    document.querySelectorAll('.voice-quick-chips .pill-btn').forEach(btn => {
+      btn.onclick = () => executeAICommand(btn.dataset.cmd);
+    });
+
+    // =========================================================
+    // 7. CORE PLAYER, FILES, SUBTITLES & MX + 2" RIGHT-EDGE GESTURES
+    // =========================================================
+    function formatTime(sec) {
+      if (!isFinite(sec)) return '00:00';
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = Math.floor(sec % 60);
+      return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}` : `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    }
+
+    function showHud(autoHide = true) {
+      if (isLocked) {
+        unlockBtn.classList.add('visible');
+        clearTimeout(hudTimeout);
+        hudTimeout = setTimeout(() => unlockBtn.classList.remove('visible'), 2500);
+        return;
+      }
+      hud.classList.remove('hidden');
+      clearTimeout(hudTimeout);
+      if (autoHide && !video.paused) hudTimeout = setTimeout(() => hud.classList.add('hidden'), 3200);
+    }
+
+    function showGestureFeedback(text, percent = null) {
+      gestureLabel.textContent = text;
+      if (percent === null) gestureMeterTrack.style.display = 'none';
+      else {
+        gestureMeterTrack.style.display = 'block';
+        gestureMeterFill.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+      }
+      gestureHud.classList.add('show');
+      clearTimeout(gestureHudTimeout);
+      gestureHudTimeout = setTimeout(() => gestureHud.classList.remove('show'), 1100);
+    }
+
+    function addFiles(files) {
+      const videoFiles = Array.from(files).filter(f => f.type.startsWith('video/') || /\.(mkv|mp4|webm|mov|avi)$/i.test(f.name));
+      const subFile = Array.from(files).find(f => /\.(srt|vtt)$/i.test(f.name));
+      if (subFile) loadSubtitleFile(subFile);
+      if (!videoFiles.length) return;
+      const startIdx = playlist.length;
+      playlist.push(...videoFiles);
+      renderPlaylist();
+      if (currentIndex === -1) playIndex(0);
+      else if (videoFiles.length === 1) playIndex(startIdx);
+    }
+
+    function playIndex(idx) {
+      if (idx < 0 || idx >= playlist.length) return;
+      currentIndex = idx;
+      const file = playlist[idx];
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+      currentUrl = URL.createObjectURL(file);
+      video.src = currentUrl;
+      videoTitleEl.textContent = file.name;
+      emptyState.classList.add('hidden');
+      renderPlaylist();
+      video.play().catch(() => {});
+      showHud();
+    }
+
+    function renderPlaylist() {
+      playlistItemsEl.innerHTML = '';
+      playlist.forEach((file, idx) => {
+        const div = document.createElement('div');
+        div.className = `playlist-item ${idx === currentIndex ? 'active' : ''}`;
+        div.innerHTML = `<span>${idx + 1}. ${file.name}</span>`;
+        div.onclick = () => playIndex(idx);
+        playlistItemsEl.appendChild(div);
+      });
+    }
+
+    async function loadSubtitleFile(file) {
+      let text = await file.text();
+      if (file.name.toLowerCase().endsWith('.srt')) {
+        text = 'WEBVTT\n\n' + text.replace(/\r\n/g, '\n').replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+      }
+      if (currentSubUrl) URL.revokeObjectURL(currentSubUrl);
+      currentSubUrl = URL.createObjectURL(new Blob([text], { type: 'text/vtt' }));
+      video.querySelectorAll('track').forEach(t => t.remove());
+      const track = document.createElement('track');
+      track.kind = 'subtitles'; track.srclang = 'en'; track.src = currentSubUrl; track.default = true;
+      video.appendChild(track);
+      track.addEventListener('load', () => {
+        const tt = video.textTracks[0];
+        if (!tt) return;
+        tt.mode = 'hidden';
+        tt.oncuechange = () => {
+          const cues = Array.from(tt.activeCues || []);
+          subtitleOverlay.textContent = cues.map(c => c.text).join('\n');
+          subtitleOverlay.style.display = cues.length ? 'block' : 'none';
+        };
+      });
+      showGestureFeedback(`Subtitle: ${file.name}`);
+    }
+
+    video.addEventListener('play', () => { document.getElementById('icon-play').style.display = 'none'; document.getElementById('icon-pause').style.display = 'block'; showHud(true); });
+    video.addEventListener('pause', () => { document.getElementById('icon-play').style.display = 'block'; document.getElementById('icon-pause').style.display = 'none'; showHud(false); });
+    video.addEventListener('loadedmetadata', () => { seekBar.max = video.duration || 100; durationTimeEl.textContent = formatTime(video.duration); syncVideoToScreen(); });
+    video.addEventListener('timeupdate', () => { if (!isNaN(video.duration)) { seekBar.value = video.currentTime; currentTimeEl.textContent = formatTime(video.currentTime); } });
+    video.addEventListener('ended', () => { if (currentIndex + 1 < playlist.length) playIndex(currentIndex + 1); });
+
+    function togglePlay() { if (video.src) video.paused ? video.play() : video.pause(); }
+
+    document.getElementById('btn-play-pause').onclick = togglePlay;
+    document.getElementById('open-files-hero').onclick = () => videoInput.click();
+    document.getElementById('btn-open-file').onclick = () => videoInput.click();
+    document.getElementById('btn-add-more').onclick = () => videoInput.click();
+    document.getElementById('btn-add-sub').onclick = () => subInput.click();
+    videoInput.onchange = e => addFiles(e.target.files);
+    subInput.onchange = e => { if (e.target.files[0]) loadSubtitleFile(e.target.files[0]); };
+
+    document.getElementById('btn-prev').onclick = () => { if (video.currentTime > 5 || currentIndex <= 0) video.currentTime = Math.max(0, video.currentTime - 10); else playIndex(currentIndex - 1); };
+    document.getElementById('btn-next').onclick = () => { if (currentIndex + 1 < playlist.length) playIndex(currentIndex + 1); else video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); };
+    seekBar.oninput = () => { video.currentTime = seekBar.value; showHud(false); };
+
+    document.getElementById('btn-mute-set').onclick = () => { video.muted = !video.muted; showGestureFeedback(video.muted ? 'Muted' : `Volume ${Math.round(video.volume * 100)}%`); };
+    document.getElementById('btn-pip').onclick = async () => {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else if (document.pictureInPictureEnabled && video.src) await video.requestPictureInPicture();
+    };
+    document.getElementById('btn-screenshot').onclick = () => {
+      if (!canvas.width || !video.src) return;
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `AA-Player-${qualityBadge.textContent}-${Math.floor(video.currentTime)}s.png`;
+      a.click();
+      showGestureFeedback('Enhanced Frame Saved');
+    };
+
+    document.getElementById('btn-lock').onclick = () => {
+      isLocked = true;
+      hud.classList.add('hidden');
+      floatingSettingsBtn.classList.add('hidden-by-lock');
+      closeSettings();
+      voicePanel.classList.remove('open');
+      unlockBtn.classList.add('visible');
+      hudTimeout = setTimeout(() => unlockBtn.classList.remove('visible'), 2000);
+    };
+    unlockBtn.onclick = () => {
+      isLocked = false;
+      unlockBtn.classList.remove('visible');
+      floatingSettingsBtn.classList.remove('hidden-by-lock');
+      showHud(true);
+    };
+
+    wrapper.addEventListener('dragover', e => e.preventDefault());
+    wrapper.addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files); });
+
+    // Pointer Gestures: Left=Brightness, Right=Volume, Center=Seek, Right 2-Inch Edge Swipe Left = Settings
+    let pointerActive = false, startX = 0, startY = 0, gestureType = null, startVal = 0, lastTapTime = 0, tapTimer = null;
+
+    gestureLayer.addEventListener('pointerdown', e => {
+      pointerActive = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      gestureType = null;
+      gestureLayer.setPointerCapture(e.pointerId);
+    });
+
+    gestureLayer.addEventListener('pointermove', e => {
+      if (!pointerActive || isLocked) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!gestureType && (Math.abs(dx) > 12 || Math.abs(dy) > 12)) {
+        if (Math.abs(dx) > Math.abs(dy)) {
+          const rightEdgeStart = Math.min(wrapper.clientWidth - TWO_INCHES_PX, wrapper.clientWidth * 0.72);
+          if (startX >= rightEdgeStart && dx < 0) gestureType = 'settings-pull';
+          else if (video.src) { gestureType = 'seek'; startVal = video.currentTime; }
+        } else if (video.src) {
+          gestureType = startX < wrapper.clientWidth / 2 ? 'brightness' : 'volume';
+          startVal = gestureType === 'brightness' ? screenBrightness : video.volume;
+        }
+      }
+
+      if (gestureType === 'settings-pull') {
+        const pullThreshold = Math.min(110, wrapper.clientWidth * 0.18);
+        const pullDist = Math.max(0, -dx);
+        const pct = Math.min(100, (pullDist / pullThreshold) * 100);
+        showGestureFeedback('2" Edge → Opening Settings', pct);
+        if (pullDist >= pullThreshold && !settingsWindow.classList.contains('open')) {
+          openSettings();
+          pointerActive = false;
+          showGestureFeedback('Settings Opened', 100);
+        }
+      } else if (gestureType === 'seek' && video.src) {
+        const deltaSec = (dx / wrapper.clientWidth) * 90;
+        const target = Math.max(0, Math.min(video.duration || 0, startVal + deltaSec));
+        video.currentTime = target;
+        showGestureFeedback(`${formatTime(target)} (${deltaSec >= 0 ? '+' : ''}${Math.round(deltaSec)}s)`);
+      } else if (gestureType === 'brightness') {
+        const delta = -(dy / (wrapper.clientHeight * 0.65));
+        screenBrightness = Math.max(0.2, Math.min(1.0, startVal + delta));
+        brightnessOverlay.style.opacity = (1 - screenBrightness) * 0.85;
+        setSlider('sl-sbright', Math.round(screenBrightness * 100));
+        showGestureFeedback(`Brightness ${Math.round(screenBrightness * 100)}%`, screenBrightness * 100);
+      } else if (gestureType === 'volume' && video.src) {
+        const delta = -(dy / (wrapper.clientHeight * 0.65));
+        video.muted = false;
+        video.volume = Math.max(0, Math.min(1, startVal + delta));
+        document.getElementById('sl-vol').value = Math.round(video.volume * 100);
+        document.getElementById('val-vol').textContent = `${Math.round(video.volume * 100)}%`;
+        showGestureFeedback(`Volume ${Math.round(video.volume * 100)}%`, video.volume * 100);
+      }
+    });
+
+    gestureLayer.addEventListener('pointerup', e => {
+      if (!pointerActive) return;
+      pointerActive = false;
+      if (gestureType) return;
+      if (isLocked) { showHud(); return; }
+
+      const now = Date.now();
+      const rect = wrapper.getBoundingClientRect();
+      const relX = e.clientX - rect.left;
+
+      if (now - lastTapTime < 260 && video.src) {
+        clearTimeout(tapTimer);
+        lastTapTime = 0;
+        if (relX < rect.width * 0.4) { video.currentTime = Math.max(0, video.currentTime - 10); showGestureFeedback('« -10s'); }
+        else if (relX > rect.width * 0.6) { video.currentTime = Math.min(video.duration || 0, video.currentTime + 10); showGestureFeedback('+10s »'); }
+        else togglePlay();
+      } else {
+        lastTapTime = now;
+        tapTimer = setTimeout(() => {
+          if (settingsWindow.classList.contains('open') && params.layout !== 'split') closeSettings();
+          else hud.classList.contains('hidden') ? showHud(true) : hud.classList.add('hidden');
+        }, 260);
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if (document.activeElement === voiceCmdInput) return;
+      if (e.key.toLowerCase() === 'v') { startOrStopVoice(); return; }
+      if (e.key.toLowerCase() === 'l') { setLinesVisible(!showLines); return; }
+      if (!video.src) return;
+      if (e.code === 'Space') { e.preventDefault(); togglePlay(); }
+      else if (e.code === 'ArrowRight') { video.currentTime += 10; showGestureFeedback('+10s'); }
+      else if (e.code === 'ArrowLeft') { video.currentTime -= 10; showGestureFeedback('-10s'); }
+      else if (e.code === 'ArrowUp') { setSlider('sl-vol', Math.min(100, Math.round(video.volume * 100) + 10)); showGestureFeedback(`Volume ${Math.round(video.volume * 100)}%`, video.volume * 100); }
+      else if (e.code === 'ArrowDown') { setSlider('sl-vol', Math.max(0, Math.round(video.volume * 100) - 10)); showGestureFeedback(`Volume ${Math.round(video.volume * 100)}%`, video.volume * 100); }
+      else if (e.key.toLowerCase() === 'f') toggleFullscreen();
+      else if (e.key.toLowerCase() === 's') settingsWindow.classList.contains('open') ? closeSettings() : openSettings();
+    });
+  </script>
+</body>
+</html>
