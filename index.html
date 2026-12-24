@@ -2510,6 +2510,20 @@ var t=document.createElement('div');
 t.textContent='TEST 11 PLAYLIST';
 t.style.cssText='position:fixed;top:60px;left:10px;right:10px;background:#ffd700;color:#000;font-size:26px;font-weight:900;z-index:999999;padding:14px;text-align:center';
 document.body.appendChild(t);
+})();(function(){
+var panel=document.createElement('div');
+panel.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;overflow:auto;background:#111;z-index:2147483647;display:none;padding:16px;color:#fff;font-size:22px';
+panel.innerHTML='<div style="color:#ffd700;font-size:28px;font-weight:900;padding:10px">PLAYLIST</div>';
+document.body.appendChild(panel);
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t&&t.textContent&&t.textContent.replace(/\s+/g,'').indexOf('A.A.PLAYER')>-1&&panel.style.display!=='block'){
+    e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+    var pl=document.getElementById('playlist-items');
+    if(pl){pl.style.cssText='display:block;opacity:1;visibility:visible;font-size:22px;color:#fff';panel.appendChild(pl);}
+    panel.style.display='block';
+  }
+},true);
 })();</script>
 </body>
 </html>
