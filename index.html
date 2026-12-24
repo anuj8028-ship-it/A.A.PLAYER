@@ -2488,6 +2488,23 @@ document.querySelectorAll('div').forEach(function(e){
     });
   }
 });
+})();(function(){
+var panel=document.createElement('div');
+panel.style.cssText='position:fixed;top:0;left:0;right:0;max-height:82vh;overflow:auto;background:#111;z-index:99999;display:none;padding:16px;color:#fff;font-size:22px';
+panel.innerHTML='<div style="color:#ffd700;font-size:26px;font-weight:900;padding:8px">PLAYLIST</div>';
+document.body.appendChild(panel);
+panel.addEventListener('click',function(){setTimeout(function(){panel.style.display='none';},300);});
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    e.addEventListener('click',function(){
+      setTimeout(function(){
+        var pl=document.getElementById('playlist-items');
+        if(pl){pl.style.cssText='display:block;opacity:1;visibility:visible;font-size:22px;color:#fff';panel.appendChild(pl);}
+        panel.style.display='block';
+      },250);
+    });
+  }
+});
 })();</script>
 </body>
 </html>
