@@ -2433,6 +2433,14 @@ document.querySelectorAll('div').forEach(function(e){
     window.addEventListener('popstate',function(){home.style.display='flex';});
   }
 });
+})();(function(){
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    var home=e.parentElement;
+    home.style.cssText='position:fixed;top:0;left:0;width:100vw;height:100vh;background:#000;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;margin:0;padding:0;transform:none';
+    e.style.cssText+=';width:190px;height:190px;min-width:190px;min-height:190px;border-radius:50%;flex:none;margin:0;transform:none';
+  }
+});
 })(); </script>
 </body>
 </html>
