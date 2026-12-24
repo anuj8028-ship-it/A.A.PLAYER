@@ -2462,6 +2462,17 @@ document.querySelectorAll('div').forEach(function(e){
     });
   }
 });
+})();(function(){
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    e.addEventListener('click',function(){
+      setTimeout(function(){
+        var el=document.elementFromPoint(window.innerWidth/2,window.innerHeight/2);
+        if(el&&el!==document.body)el.click();
+      },150);
+    });
+  }
+});
 })();</script>
 </body>
 </html>
