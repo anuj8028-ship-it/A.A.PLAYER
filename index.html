@@ -2360,6 +2360,48 @@
       else if (e.key.toLowerCase() === 'f') toggleFullscreen();
       else if (e.key.toLowerCase() === 's') settingsWindow.classList.contains('open') ? closeSettings() : openSettings();
     });
-  </script>
+ (function(){
+var cols={golden:'linear-gradient(145deg,#fff3b0,#d4af37,#8a6d1f)',silver:'linear-gradient(145deg,#ffffff,#c0c0c0,#7a7a7a)',bronze:'linear-gradient(145deg,#ffd9b3,#cd7f32,#7a4515)',red:'linear-gradient(145deg,#ffb3b3,#e02020,#7a0000)'};
+var home=document.createElement('div');
+home.style.cssText='position:fixed;inset:0;background:#000;z-index:99998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px';
+var icon=document.createElement('div');
+icon.innerHTML='A.A.<br>PLAYER';
+icon.style.cssText='width:144px;height:144px;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:24px;font-weight:900;color:#000;box-shadow:0 0 35px #fff8;cursor:pointer;line-height:1.2';
+function setCol(n){icon.style.background=cols[n];localStorage.setItem('aaCol',n);}
+setCol(localStorage.getItem('aaCol')||'golden');
+var row=document.createElement('div');row.style.cssText='display:flex;gap:18px';
+Object.keys(cols).forEach(function(n){
+  var b=document.createElement('div');b.title=n;
+  b.style.cssText='width:42px;height:42px;border-radius:50%;background:'+cols[n]+';border:2px solid #fff;cursor:pointer';
+  b.onclick=function(e){e.stopPropagation();setCol(n);};
+  row.appendChild(b);
+});
+var list=document.createElement('div');
+list.style.cssText='position:fixed;top:0;left:0;right:0;max-height:75%;overflow:auto;background:#111;z-index:99999;display:none;padding:14px';
+function openList(){
+  list.innerHTML='<div style="color:#ffd700;font-size:24px;font-weight:900;padding:8px">PLAYLIST</div>';
+  var seen={};
+  document.querySelectorAll('div,li,button').forEach(function(e){
+    if(home.contains(e)||list.contains(e))return;
+    var t=(e.innerText||'').trim().split('\n')[0];
+    if(t.length>4&&t.length<70&&/mp3|mp4|song|gaana/i.test(e.innerText||'')&&!seen[t]&&e.children.length<5){
+      seen[t]=1;
+      var item=document.createElement('div');item.textContent=t;
+      item.style.cssText='color:#fff;font-size:21px;font-weight:700;padding:15px 10px;border-bottom:1px solid #444;cursor:pointer';
+      item.onclick=function(){list.style.display='none';home.style.display='none';e.click();};
+      list.appendChild(item);
+    }
+  });
+  if(list.children.length<2)list.innerHTML+='<div style="color:#fff;font-size:20px;padding:12px">Playlist load ho rahi hai, dobara tap karo</div>';
+  list.style.display='block';history.pushState({aa:1},'');
+}
+icon.onclick=openList;
+home.appendChild(icon);home.appendChild(row);
+document.body.appendChild(home);document.body.appendChild(list);
+window.addEventListener('popstate',function(){
+  if(list.style.display=='block'){list.style.display='none';}
+  else if(home.style.display=='none'){home.style.display='flex';}
+});
+})(); </script>
 </body>
 </html>
