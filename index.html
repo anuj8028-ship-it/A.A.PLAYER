@@ -2441,6 +2441,18 @@ document.querySelectorAll('div').forEach(function(e){
     e.style.cssText+=';width:190px;height:190px;min-width:190px;min-height:190px;border-radius:50%;flex:none;margin:0;transform:none';
   }
 });
-})(); </script>
+})(); (function(){
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    e.addEventListener('click',function(){
+      setTimeout(function(){
+        document.querySelectorAll('div').forEach(function(x){
+          if(x.textContent.trim()==='PLAYLIST')x.parentElement.style.display='none';
+        });
+      },80);
+    });
+  }
+});
+})();</script>
 </body>
 </html>
