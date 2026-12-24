@@ -2524,6 +2524,21 @@ document.addEventListener('click',function(e){
     panel.style.display='block';
   }
 },true);
+})();(function(){
+var b=document.createElement('button');
+b.textContent='🎵 गाने चुनो';
+b.style.cssText='position:fixed;left:16px;right:16px;bottom:24px;background:#ffd700;color:#000;font-size:28px;font-weight:900;padding:18px;border:0;border-radius:16px;z-index:2147483647;display:none';
+document.body.appendChild(b);
+b.addEventListener('click',function(){
+  var inp=document.getElementById('video-input');
+  if(inp)inp.click();
+});
+document.addEventListener('click',function(e){
+  var t=e.target;
+  if(t&&t.textContent&&t.textContent.replace(/\s+/g,'').indexOf('A.A.PLAYER')>-1){
+    setTimeout(function(){b.style.display='block';},300);
+  }
+},true);
 })();</script>
 </body>
 </html>
