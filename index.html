@@ -2473,6 +2473,21 @@ document.querySelectorAll('div').forEach(function(e){
     });
   }
 });
+})();(function(){
+var st=document.createElement('style');
+st.textContent='.app-shell{opacity:1!important;visibility:visible!important;display:block!important}';
+document.head.appendChild(st);
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    e.addEventListener('click',function(){
+      setTimeout(function(){
+        document.querySelectorAll('.app-shell').forEach(function(a){
+          a.style.opacity='1';a.style.visibility='visible';a.style.display='block';
+        });
+      },200);
+    });
+  }
+});
 })();</script>
 </body>
 </html>
