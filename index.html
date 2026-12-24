@@ -2453,6 +2453,15 @@ document.querySelectorAll('div').forEach(function(e){
     });
   }
 });
+})();(function(){
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'&&e.children.length===1){
+    var home=e.parentElement;
+    ['click','touchstart','touchend','mousedown'].forEach(function(ev){
+      home.addEventListener(ev,function(x){x.stopPropagation();});
+    });
+  }
+});
 })();</script>
 </body>
 </html>
