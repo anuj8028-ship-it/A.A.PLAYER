@@ -1,4 +1,5 @@
-self.addEventListener('install', e => {
+//v2
+self.addEventListener('install',
   self.skipWaiting();
 });
 self.addEventListener('activate', e => {
