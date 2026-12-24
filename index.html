@@ -2419,6 +2419,20 @@ document.querySelectorAll('div').forEach(function(e){
     window.addEventListener('popstate',function(){home.style.display='flex';});
   }
 });
+})();(function(){
+document.querySelectorAll('div').forEach(function(e){
+  if(e.textContent.replace(/\s+/g,'')==='A.A.PLAYER'){
+    var home=e.parentElement;
+    e.style.width='190px';e.style.height='190px';e.style.fontSize='32px';
+    e.style.border='4px solid #fff';e.style.animation='aaGlow 1.6s infinite';
+    e.addEventListener('click',function(ev){
+      ev.stopImmediatePropagation();ev.preventDefault();
+      home.style.display='none';history.pushState({aaHome:1},'');
+      window.scrollTo(0,0);
+    },true);
+    window.addEventListener('popstate',function(){home.style.display='flex';});
+  }
+});
 })(); </script>
 </body>
 </html>
