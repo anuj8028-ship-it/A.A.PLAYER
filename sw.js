@@ -1,5 +1,5 @@
 // A.A. PLAYER Service Worker - UPDATE 1
-const CACHE = 'aa-player-v6';
+const CACHE = 'aa-player-v7';
 const FILES = ['./', './index.html'];
 
 self.addEventListener('install', e => {
