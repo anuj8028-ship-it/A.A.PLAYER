@@ -2744,5 +2744,61 @@ body.aa-no-video #aa-rot{display:none!important}
   },true);
 })();
 </script>
+<!-- UPDATE 7: NO CENTER PLAY + BIG BUTTON OPTIONS -->
+<style>
+#play-btn,#center-play,#big-play,.center-play,.play-overlay,.big-play{display:none!important}
+.aa-hide-opt{display:none!important}
+</style>
+<script>
+(function(){
+  var box=document.getElementById('empty-state');
+  var v=document.getElementById('video');
+  var icon=document.getElementById('aa-home-icon');
+  var step=document.getElementById('aa-step');
+  if(!box||!v||!icon)return;
+
+  /* बीच वाला काला गोल Play बटन हटाओ */
+  function killPlay(){
+    document.querySelectorAll('button,div').forEach(function(el){
+      var t=(el.textContent||'').trim();
+      if((t==='▶'||t==='▶️'||t==='⏵')&&el.id!=='aa-home-icon')
+        el.style.display='none';
+    });
+    /* Home दिखे तो पीछे Video की आवाज़ बंद */
+    if(!box.classList.contains('hidden')&&!v.paused)v.pause();
+  }
+  killPlay();setInterval(killPlay,500);
+
+  /* शुरू में Color और नीचे वाले बटन छिपे रहेंगे */
+  function opts(){
+    return [document.getElementById('aa-colors'),
+            document.getElementById('aa-bgcolors'),step].filter(Boolean);
+  }
+  opts().forEach(function(el){el.classList.add('aa-hide-opt');});
+
+  /* बड़े बटन को छूने पर ही सब दिखेगा, फिर छूने पर छिपेगा */
+  var open=false;
+  icon.addEventListener('click',function(){
+    open=!open;
+    setTimeout(function(){
+      opts().forEach(function(el){el.classList.toggle('aa-hide-opt',!open);});
+      if(open){
+        var pl=document.getElementById('aa-pl');
+        if(pl)pl.click(); /* Playlist दबाकर Folder, Files लाओ */
+        setTimeout(function(){
+          if(step&&!document.getElementById('aa-pl2')){
+            var b=document.createElement('button');
+            b.id='aa-pl2';b.textContent='🎵 Playlist';
+            b.style.cssText='display:block;margin:0 auto 10px;border:0;border-radius:999px;padding:12px 34px;font-weight:900;color:#fff;background:linear-gradient(90deg,#2196f3,#7c4dff);font-size:17px';
+            b.onclick=function(){icon.click();setTimeout(function(){icon.click();},100);};
+            step.insertBefore(b,step.firstChild);
+          }
+          opts().forEach(function(el){el.classList.remove('aa-hide-opt');});
+        },150);
+      }
+    },120);
+  },true);
+})();
+</script>
 </body>
 </html>
