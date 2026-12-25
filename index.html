@@ -2376,5 +2376,127 @@
   box.insertBefore(icon,box.firstChild);
 })();
 </script>
+</body><!-- UPDATE 3: CLEAN HOME + COLOR + PLAYLIST STEPS -->
+<style>
+#empty-state>*{display:none!important}
+#empty-state>#aa-home-icon,#empty-state>#aa-colors,#empty-state>#aa-step{display:flex!important}
+#aa-colors{gap:10px;justify-content:center;margin:4px auto 10px}
+.aa-dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer}
+#aa-step{flex-direction:column;gap:10px;align-items:center}
+.aa-big{padding:14px 34px;border:0;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(135deg,#00a8ff,#7c3aed)}
+#btn-open-settings{position:fixed!important;top:12px!important;right:12px!important;z-index:99998!important}
+#right-edge-cue{display:none!important}
+#aa-list{position:fixed;left:0;right:0;bottom:0;max-height:55%;overflow:auto;background:rgba(10,14,24,.97);z-index:99999;border-top:2px solid #00a8ff;border-radius:18px 18px 0 0;padding:12px;display:none}
+#aa-list h3{color:#fff;margin:4px 4px 10px}
+.aa-item{color:#fff;background:rgba(255,255,255,.08);margin:6px 0;padding:13px;border-radius:12px;cursor:pointer;word-break:break-all}
+#aa-list-close{float:right;background:#ff3344;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:900}
+</style>
+<script>
+(function(){
+  var box=document.getElementById('empty-state');
+  var icon=document.getElementById('aa-home-icon');
+  if(!box||!icon||document.getElementById('aa-colors'))return;
+  var colors=[['#ffd700','#fff2a8'],['#c0c0c0','#ffffff'],['#ff0000','#ff7b7b'],['#0066ff','#6ec6ff'],['#8a2be2','#d8a7ff']];
+  var bar=document.createElement('div');bar.id='aa-colors';
+  colors.forEach(function(c){
+    var d=document.createElement('div');d.className='aa-dot';
+    d.style.background='linear-gradient(135deg,'+c[0]+','+c[1]+')';
+    d.onclick=function(){icon.style.animation='none';icon.style.background='linear-gradient(135deg,'+c[0]+','+c[1]+','+c[0]+')';};
+    bar.appendChild(d);
+  });
+  var auto=document.createElement('div');auto.className='aa-dot';
+  auto.style.background='conic-gradient(#ffd700,#c0c0c0,#ff0000,#0066ff,#8a2be2,#ffd700)';
+  auto.onclick=function(){icon.style.animation='';icon.style.background='';};
+  bar.appendChild(auto);box.appendChild(bar);
+  var step=document.createElement('div');step.id='aa-step';box.appendChild(step);
+  var input=document.createElement('input');input.type='file';input.multiple=true;
+  input.accept='video/*';input.setAttribute('webkitdirectory','');input.style.display='none';
+  document.body.appendChild(input);
+  var panel=document.createElement('div');panel.id='aa-list';document.body.appendChild(panel);
+  input.onchange=function(){
+    var files=[].slice.call(input.files).filter(function(f){return f.type.indexOf('video')===0||/\.(mp4|mkv|webm|mov|avi|3gp)$/i.test(f.name);});
+    if(!files.length){alert('इस Folder में Video नहीं मिली');return;}
+    panel.innerHTML='<button id="aa-list-close">✕ बंद</button><h3>🎬 Playlist ('+files.length+')</h3>';
+    panel.style.display='block';
+    document.getElementById('aa-list-close').onclick=function(){panel.style.display='none';};
+    files.forEach(function(f,i){
+      var d=document.createElement('div');d.className='aa-item';d.textContent=(i+1)+'. '+f.name;
+      d.onclick=function(){var v=document.getElementById('video');v.src=URL.createObjectURL(f);v.play();
+        box.classList.add('hidden');panel.style.display='none';
+        var t=document.getElementById('video-title');if(t)t.textContent=f.name;};
+      panel.appendChild(d);
+    });
+  };
+  icon.onclick=function(){
+    step.innerHTML='<button class="aa-big" id="aa-pl">🎬 Playlist</button>';
+    document.getElementById('aa-pl').onclick=function(){
+      step.innerHTML='<button class="aa-big" id="aa-folder">📂 Folder</button><button class="aa-big" id="aa-files">📁 Files</button>';
+      document.getElementById('aa-files').onclick=function(){document.getElementById('open-files-hero').click();};
+      document.getElementById('aa-folder').onclick=function(){input.click();};
+    };
+  };
+})();
+</script>
+</body><!-- UPDATE 3: CLEAN HOME + COLOR + PLAYLIST STEPS -->
+<style>
+#empty-state>*{display:none!important}
+#empty-state>#aa-home-icon,#empty-state>#aa-colors,#empty-state>#aa-step{display:flex!important}
+#aa-colors{gap:10px;justify-content:center;margin:4px auto 10px}
+.aa-dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer}
+#aa-step{flex-direction:column;gap:10px;align-items:center}
+.aa-big{padding:14px 34px;border:0;border-radius:999px;font-size:18px;font-weight:900;cursor:pointer;color:#fff;background:linear-gradient(135deg,#00a8ff,#7c3aed)}
+#btn-open-settings{position:fixed!important;top:12px!important;right:12px!important;z-index:99998!important}
+#right-edge-cue{display:none!important}
+#aa-list{position:fixed;left:0;right:0;bottom:0;max-height:55%;overflow:auto;background:rgba(10,14,24,.97);z-index:99999;border-top:2px solid #00a8ff;border-radius:18px 18px 0 0;padding:12px;display:none}
+#aa-list h3{color:#fff;margin:4px 4px 10px}
+.aa-item{color:#fff;background:rgba(255,255,255,.08);margin:6px 0;padding:13px;border-radius:12px;cursor:pointer;word-break:break-all}
+#aa-list-close{float:right;background:#ff3344;color:#fff;border:0;border-radius:8px;padding:6px 12px;font-weight:900}
+</style>
+<script>
+(function(){
+  var box=document.getElementById('empty-state');
+  var icon=document.getElementById('aa-home-icon');
+  if(!box||!icon||document.getElementById('aa-colors'))return;
+  var colors=[['#ffd700','#fff2a8'],['#c0c0c0','#ffffff'],['#ff0000','#ff7b7b'],['#0066ff','#6ec6ff'],['#8a2be2','#d8a7ff']];
+  var bar=document.createElement('div');bar.id='aa-colors';
+  colors.forEach(function(c){
+    var d=document.createElement('div');d.className='aa-dot';
+    d.style.background='linear-gradient(135deg,'+c[0]+','+c[1]+')';
+    d.onclick=function(){icon.style.animation='none';icon.style.background='linear-gradient(135deg,'+c[0]+','+c[1]+','+c[0]+')';};
+    bar.appendChild(d);
+  });
+  var auto=document.createElement('div');auto.className='aa-dot';
+  auto.style.background='conic-gradient(#ffd700,#c0c0c0,#ff0000,#0066ff,#8a2be2,#ffd700)';
+  auto.onclick=function(){icon.style.animation='';icon.style.background='';};
+  bar.appendChild(auto);box.appendChild(bar);
+  var step=document.createElement('div');step.id='aa-step';box.appendChild(step);
+  var input=document.createElement('input');input.type='file';input.multiple=true;
+  input.accept='video/*';input.setAttribute('webkitdirectory','');input.style.display='none';
+  document.body.appendChild(input);
+  var panel=document.createElement('div');panel.id='aa-list';document.body.appendChild(panel);
+  input.onchange=function(){
+    var files=[].slice.call(input.files).filter(function(f){return f.type.indexOf('video')===0||/\.(mp4|mkv|webm|mov|avi|3gp)$/i.test(f.name);});
+    if(!files.length){alert('इस Folder में Video नहीं मिली');return;}
+    panel.innerHTML='<button id="aa-list-close">✕ बंद</button><h3>🎬 Playlist ('+files.length+')</h3>';
+    panel.style.display='block';
+    document.getElementById('aa-list-close').onclick=function(){panel.style.display='none';};
+    files.forEach(function(f,i){
+      var d=document.createElement('div');d.className='aa-item';d.textContent=(i+1)+'. '+f.name;
+      d.onclick=function(){var v=document.getElementById('video');v.src=URL.createObjectURL(f);v.play();
+        box.classList.add('hidden');panel.style.display='none';
+        var t=document.getElementById('video-title');if(t)t.textContent=f.name;};
+      panel.appendChild(d);
+    });
+  };
+  icon.onclick=function(){
+    step.innerHTML='<button class="aa-big" id="aa-pl">🎬 Playlist</button>';
+    document.getElementById('aa-pl').onclick=function(){
+      step.innerHTML='<button class="aa-big" id="aa-folder">📂 Folder</button><button class="aa-big" id="aa-files">📁 Files</button>';
+      document.getElementById('aa-files').onclick=function(){document.getElementById('open-files-hero').click();};
+      document.getElementById('aa-folder').onclick=function(){input.click();};
+    };
+  };
+})();
+</script>
 </body>
 </html>
