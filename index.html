@@ -2800,5 +2800,48 @@ body.aa-no-video #aa-rot{display:none!important}
   },true);
 })();
 </script>
+<!-- UPDATE 8: VIDEO FULL STOP + BACK TO HOME -->
+<script>
+(function(){
+  var box=document.getElementById('empty-state');
+  var v=document.getElementById('video');
+  if(!box||!v)return;
+
+  function goHome(){
+    v.pause();v.removeAttribute('src');v.load();
+    box.classList.remove('hidden');
+    document.body.classList.add('aa-no-video');
+    document.querySelectorAll('input[type=range]').forEach(function(el){
+      if(el.parentElement)el.parentElement.style.display='none';
+    });
+  }
+
+  /* काला छोटा Play Icon हटाओ + Home पर आवाज़ बंद */
+  setInterval(function(){
+    var cx=innerWidth/2;
+    document.querySelectorAll('button,div').forEach(function(el){
+      if(el.id==='aa-home-icon'||el.closest('#empty-state'))return;
+      var r=el.getBoundingClientRect();
+      if(r.width>35&&r.width<85&&r.height>35&&r.height<85
+         &&Math.abs(r.left+r.width/2-cx)<30
+         &&r.top>innerHeight*0.3&&r.top<innerHeight*0.7)
+        el.style.display='none';
+    });
+    if(!box.classList.contains('hidden')&&v.src)goHome();
+  },400);
+
+  /* Back Step-by-Step: पहले Home, Player बंद नहीं होगा */
+  for(var i=0;i<5;i++)history.pushState({aa:1},'');
+  v.addEventListener('play',function(){history.pushState({aa:1},'');});
+  window.addEventListener('popstate',function(){
+    var panel=document.getElementById('aa-list');
+    var step=document.getElementById('aa-step');
+    if(panel&&panel.style.display==='block'){panel.style.display='none';}
+    else if(box.classList.contains('hidden')||v.src){goHome();}
+    else if(step&&step.innerHTML){step.innerHTML='';}
+    history.pushState({aa:1},'');
+  });
+})();
+</script>
 </body>
 </html>
