@@ -2498,5 +2498,26 @@
   };
 })();
 </script>
+<!-- UPDATE 4: HUD SIRF VIDEO CHALNE PAR -->
+<style>
+body.aa-no-video #hud{display:none!important}
+body.aa-no-video #unlock-btn{display:none!important}
+body.aa-no-video #btn-open-settings{display:block!important}
+</style>
+<script>
+(function(){
+  var v=document.getElementById('video');
+  if(!v)return;
+  function check(){
+    if(v.src&&v.readyState>=1)document.body.classList.remove('aa-no-video');
+    else document.body.classList.add('aa-no-video');
+  }
+  document.body.classList.add('aa-no-video');
+  v.addEventListener('loadeddata',check);
+  v.addEventListener('play',check);
+  v.addEventListener('emptied',check);
+  setInterval(check,800);
+})();
+</script>
 </body>
 </html>
