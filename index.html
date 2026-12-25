@@ -2702,5 +2702,47 @@ body.aa-no-video #aa-rot{display:none!important}
   });
 })();
 </script>
+<!-- UPDATE 6: LOCK FIX + NO MENU -->
+<style>
+*{-webkit-touch-callout:none!important;-webkit-user-select:none!important;user-select:none!important}
+#aa-lock-screen{position:fixed;inset:0;z-index:999999;background:rgba(0,0,0,.25);display:none;touch-action:none}
+#aa-unlock{position:absolute;right:18px;bottom:90px;width:58px;height:58px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.65);color:#fff;font-size:26px}
+</style>
+<script>
+(function(){
+  if(document.getElementById('aa-lock-screen'))return;
+
+  /* मेनू पूरी तरह बंद */
+  ['contextmenu','selectstart','dragstart'].forEach(function(ev){
+    document.addEventListener(ev,function(e){e.preventDefault();return false;},true);
+  });
+
+  /* नई Lock Screen */
+  var lock=document.createElement('div');
+  lock.id='aa-lock-screen';
+  lock.innerHTML='<button id="aa-unlock">🔓</button>';
+  document.body.appendChild(lock);
+
+  /* Lock Screen छूने पर मेनू नहीं, कुछ नहीं होगा */
+  ['touchstart','touchend','mousedown','click'].forEach(function(ev){
+    lock.addEventListener(ev,function(e){
+      if(e.target.id!=='aa-unlock'){e.preventDefault();e.stopPropagation();}
+    },{passive:false});
+  });
+
+  /* खोलना */
+  document.getElementById('aa-unlock').onclick=function(e){
+    e.stopPropagation();lock.style.display='none';
+  };
+
+  /* पुराना Lock बटन दबे तो यही Lock Screen आए */
+  document.addEventListener('click',function(e){
+    var t=(e.target.textContent||'').trim();
+    if(t.indexOf('🔒')>-1||t==='Lock'){
+      setTimeout(function(){lock.style.display='block';},50);
+    }
+  },true);
+})();
+</script>
 </body>
 </html>
