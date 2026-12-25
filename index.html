@@ -2357,5 +2357,24 @@
       else if (e.key.toLowerCase() === 's') settingsWindow.classList.contains('open') ? closeSettings() : openSettings();
     });
   </script>
+<!-- UPDATE 1: 2 INCH COLORFUL HOME ICON -->
+<style>
+#aa-home-icon{width:2in;height:2in;margin:0 auto 14px;border-radius:28%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:#fff;font-weight:900;box-shadow:0 0 35px rgba(255,215,0,.55),inset 0 3px 10px rgba(255,255,255,.6);border:3px solid rgba(255,255,255,.75);background:linear-gradient(135deg,#ffd700,#c0c0c0,#ff0000,#0066ff,#8a2be2,#ffd700);background-size:400% 400%;animation:aaColor 6s ease infinite}
+#aa-home-icon:active{transform:scale(.96)}
+#aa-home-icon .play{font-size:52px;line-height:1;text-shadow:0 3px 8px rgba(0,0,0,.5)}
+#aa-home-icon .name{font-size:20px;letter-spacing:1px;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+@keyframes aaColor{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+</style>
+<script>
+(function(){
+  var box=document.getElementById('empty-state');
+  if(!box||document.getElementById('aa-home-icon'))return;
+  var icon=document.createElement('div');
+  icon.id='aa-home-icon';
+  icon.innerHTML='<div class="play">▶</div><div class="name">A.A. PLAYER</div>';
+  icon.onclick=function(){var b=document.getElementById('open-files-hero');if(b)b.click();};
+  box.insertBefore(icon,box.firstChild);
+})();
+</script>
 </body>
 </html>
