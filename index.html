@@ -2165,7 +2165,7 @@
       playlist.push(...videoFiles);
       renderPlaylist();
       if (currentIndex === -1) playIndex(0);
-      else if (videoFiles.length === 1) playIndex(startIdx);
+      else if (videoFiles.length >= 1) playIndex(startIdx);
     }
 
     function playIndex(idx) {
